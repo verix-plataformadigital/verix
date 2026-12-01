@@ -1426,7 +1426,7 @@ function submitConjunto(event) {
   const ASF_PROXY_URL = 'https://onilkakbgpklxvxuxmks.supabase.co/functions/v1/asf-proxy-v1';
 
   const ASF_TIMEOUT_MS = 15000;
-  const ASF_MAX_ATTEMPTS = 3;
+  const ASF_MAX_ATTEMPTS = 1; // Uma única tentativa física por consulta ASF; nunca repetir após erro.
   const ASF_RETRY_DELAYS_MS = [300, 900];
   const ASF_RETRY_GRAPHQL_DELAYS_MS = [1500, 4000];
   const ASF_GRAPHQL_COOLDOWN_MAX_MS = 30000;
@@ -1873,6 +1873,9 @@ function submitConjunto(event) {
               } else if (relayErrorBody && relayErrorBody.error === 'asf_pacing_unavailable') {
                 tentativa.errorType = 'asf_pacing_unavailable';
                 tentativa.message = String(relayErrorBody.message || 'O agendador do relay Supabase está temporariamente indisponível.');
+              } else if (relayErrorBody && relayErrorBody.error === 'proxy_rejected_or_replaced') {
+                tentativa.errorType = 'proxy_rejected_or_replaced';
+                tentativa.message = String(relayErrorBody.message || 'O proxy Webshare foi rejeitado ou já não está atribuído.');
               } else {
                 tentativa.errorType = res.status === 429
                   ? 'http_429'
@@ -1900,6 +1903,9 @@ function submitConjunto(event) {
             } else if (relayErrorBodyCommon && relayErrorBodyCommon.error === 'asf_pacing_unavailable') {
               tentativa.errorType = 'asf_pacing_unavailable';
               tentativa.message = String(relayErrorBodyCommon.message || 'O agendador do relay Supabase está temporariamente indisponível.');
+            } else if (relayErrorBodyCommon && relayErrorBodyCommon.error === 'proxy_rejected_or_replaced') {
+              tentativa.errorType = 'proxy_rejected_or_replaced';
+              tentativa.message = String(relayErrorBodyCommon.message || 'O proxy Webshare foi rejeitado ou já não está atribuído.');
             }
           } catch (_) {}
         }
