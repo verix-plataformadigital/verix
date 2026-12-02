@@ -56,6 +56,19 @@ const DEFAULT_PROXY_ENDPOINTS = [
   "http://23.27.208.120:5830"
 ] as const;
 
+// Temporarily quarantine endpoints with repeated TLS EOF, timeout, or proxy-rejection
+// outcomes in live version 49. New IPs from PROXY_URLS enter the pool automatically.
+const QUARANTINED_PROXY_HOSTS = new Set([
+  "64.137.96.74",
+  "198.23.243.226",
+  "38.154.185.97",
+  "84.247.60.125",
+  "191.96.254.138",
+  "198.46.161.42",
+  "104.164.49.38",
+  "23.26.71.145"
+]);
+
 const PROXY_URLS_CONFIG = Deno.env.get("PROXY_URLS") || "";
 const PROXY_POOL_SOURCE = PROXY_URLS_CONFIG.trim() ? "environment" : "fallback";
 
@@ -71,7 +84,7 @@ function getProxyPool(): ProxyEndpoint[] {
     throw new Error("proxy_credentials_incomplete");
   }
 
-  return entries.map(entry => {
+  const parsedPool = entries.map(entry => {
     const parsed = new URL(entry);
     if (!["http:", "https:", "socks5:"].includes(parsed.protocol) ||
         !parsed.hostname ||
@@ -89,6 +102,11 @@ function getProxyPool(): ProxyEndpoint[] {
       transport
     };
   });
+  const eligiblePool = parsedPool.filter(proxy => !QUARANTINED_PROXY_HOSTS.has(proxy.host));
+  if (eligiblePool.length < 1) {
+    throw new Error("proxy_pool_no_eligible_endpoints");
+  }
+  return eligiblePool;
 }
 
 function nextProxyIndex(poolSize: number): number {
