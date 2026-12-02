@@ -21063,10 +21063,11 @@ html body.theme-light #mainMenuScreen .vx-ad-slot{
   'use strict';
   var slot=document.getElementById('verixAdSlot');
   var mount=document.getElementById('verixAdMount');
-  if(!slot||!mount)return;
+  var menu=document.getElementById('mainMenuScreen');
+  var notice=document.getElementById('verixAsfNoticeOverlay');
+  if(!slot||!mount||!menu)return;
 
   // Empty until the publisher's approved Adimite zone ID is supplied.
-  // This keeps the production app ad-free until the account and placement are validated.
   var zone=String(slot.getAttribute('data-ad-zone')||'').trim();
   if(!zone||zone==='PENDING')return;
 
@@ -21074,10 +21075,9 @@ html body.theme-light #mainMenuScreen .vx-ad-slot{
   if(location.protocol!=='https:'||location.hostname!=='verix-plataformadigital.github.io')return;
   if(!/^[A-Za-z0-9_-]{8,100}$/.test(zone))return;
 
-  var menu=document.getElementById('mainMenuScreen');
-  var notice=document.getElementById('verixAsfNoticeOverlay');
-  if(!menu)return;
   var loaded=false;
+  var armed=false;
+  var observer=null;
 
   function canShow(){
     if(!menu.classList.contains('show'))return false;
@@ -21089,36 +21089,50 @@ html body.theme-light #mainMenuScreen .vx-ad-slot{
   }
 
   function loadAd(){
-    if(loaded||!canShow())return;
+    if(loaded||!canShow())return false;
     loaded=true;
-    slot.hidden=false;
     var script=document.createElement('script');
     script.async=true;
     script.referrerPolicy='strict-origin-when-cross-origin';
     script.src='https://www.adimite.com/api/serve/'+encodeURIComponent(zone);
     script.onerror=function(){slot.hidden=true;};
+    script.onload=function(){
+      window.setTimeout(function(){
+        var rendered=Array.prototype.some.call(mount.children,function(child){return child!==script;});
+        if(!rendered)slot.hidden=true;
+      },1200);
+    };
     mount.appendChild(script);
+    return true;
   }
 
-  // Load a single ad only when the menu/slot is visible. No cookies, local storage,
-  // analytics tags, refresh timer or repeated ad requests are added by this loader.
+  function armWhenMenuIsReady(){
+    if(loaded||armed||!menu.classList.contains('show'))return;
+    if(notice&&notice.getAttribute('aria-hidden')!=='true')return;
+    armed=true;
+    slot.hidden=false;
+    if(observer){
+      observer.observe(slot);
+    }else{
+      window.setTimeout(loadAd,300);
+    }
+  }
+
+  // One asynchronous ad request at most, after the menu is visible and the initial
+  // ASF notice is closed. No cookies, local storage, pixels, analytics or refresh.
   if(typeof IntersectionObserver==='function'){
-    var observer=new IntersectionObserver(function(entries){
+    observer=new IntersectionObserver(function(entries){
       if(entries.some(function(entry){return entry.isIntersecting&&entry.intersectionRatio>=0.15;})){
-        loadAd();
-        observer.disconnect();
+        if(loadAd())observer.disconnect();
       }
     },{threshold:[0.15]});
-    observer.observe(slot);
-  }else{
-    window.addEventListener('load',function(){window.setTimeout(loadAd,900);},{once:true});
   }
 
-  var mutations=new MutationObserver(function(){if(canShow())loadAd();});
+  var mutations=new MutationObserver(armWhenMenuIsReady);
   mutations.observe(menu,{attributes:true,attributeFilter:['class','style']});
   if(notice)mutations.observe(notice,{attributes:true,attributeFilter:['aria-hidden','class','style']});
-  if(document.readyState==='complete')window.setTimeout(loadAd,900);
-  else window.addEventListener('load',function(){window.setTimeout(loadAd,900);},{once:true});
+  if(document.readyState==='complete')armWhenMenuIsReady();
+  else window.addEventListener('load',armWhenMenuIsReady,{once:true});
 })();
 </script>
 </body>
