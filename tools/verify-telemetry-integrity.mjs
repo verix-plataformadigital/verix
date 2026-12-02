@@ -104,8 +104,15 @@ assert.match(clientTransport, /queue = queue\.filter\(function \(item\)/);
 assert.match(clientTransport, /!acknowledged\[item\.eventId\]/);
 assert.match(clientTransport, /recordRejectedEvents\(batch, receipt\)/);
 assert.doesNotMatch(clientTransport, /sendBeacon|flushBeacon|pagehide/, "partial batches must stay in local queue, not trigger an invocation per close");
-assert.match(clientTransport, /LAST_PARTIAL_UPLOAD_DAY_KEY/);
-assert.match(clientTransport, /partialBatch && Object\.keys\(retryIds\)\.length === 0/);
+assert.match(app, /var FLUSH_MS = 60000;/, "partial telemetry batches must flush within 60 seconds");
+assert.doesNotMatch(clientTransport, /LAST_PARTIAL_UPLOAD_DAY_KEY|partialBatch/, "partial batches must not be throttled to once per day");
+assert.match(clientTransport, /if \(queue\.length\) schedule\(/, "remaining/retryable events must stay queued for the next delivery cycle");
+
+const errorResetMigration = fs.readFileSync("supabase/migrations/20261202133000_verix_error_metrics_reset_cutoff.sql", "utf8");
+assert.match(errorResetMigration, /ADD COLUMN IF NOT EXISTS errors_since timestamptz/);
+assert.match(errorResetMigration, /v_new_final_at >= v_errors_started_at/);
+assert.match(errorResetMigration, /SET errors_since = c\.cutoff_at/);
+
 assert.match(app, /if \(queue\.length\) flush\(0\)/);
 assert.match(app, /if \(queue\.length >= BATCH_SIZE\) flush\(0\)/);
 assert.ok(app.includes("VERIX_T2_REJECTED_QUEUE"), "permanent rejections must have bounded non-sensitive local diagnostics");
