@@ -17670,8 +17670,7 @@ html body .leg-card-new .copy-all-new{
   var MAX_QUEUE = 300;
   var MAX_REJECTED_QUEUE = 50;
   var BATCH_SIZE = 100; // limite máximo já aceite pela ingestão atómica
-  var FLUSH_MS = 86400000; // lote parcial temporizado: no máximo uma vez por dia
-  var LAST_PARTIAL_UPLOAD_DAY_KEY = 'VERIX_T2_LAST_PARTIAL_UPLOAD_DAY';
+  var FLUSH_MS = 60000; // sincronização parcial em até 60 segundos; lotes de 100 continuam imediatos
   var COUNTED_EVENTS = {
     vehicle_lookup: true,
     vehicle_insurance_yes: true,
@@ -17722,24 +17721,6 @@ html body .leg-card-new .copy-all-new{
   var installationId = persistentId(localStore, INSTALL_KEY, 'i');
   var sessionId = persistentId(sessionStore, SESSION_KEY, 's');
   var tabId = persistentId(sessionStore, TAB_KEY, 't');
-
-  function lisbonDayKey() {
-    try {
-      var parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Europe/Lisbon',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit'
-      }).formatToParts(new Date());
-      var values = {};
-      parts.forEach(function (part) {
-        if (part.type === 'year' || part.type === 'month' || part.type === 'day') values[part.type] = part.value;
-      });
-      if (values.year && values.month && values.day) return values.year + '-' + values.month + '-' + values.day;
-    } catch (_) {}
-    var d = new Date();
-    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-  }
 
   function deviceType() {
     var w = Math.min(window.innerWidth || 0, window.innerHeight || 0);
@@ -18149,12 +18130,6 @@ html body .leg-card-new .copy-all-new{
   async function flushNow() {
     if (flushBusy || !queue.length) return;
     var batch = queue.slice(0, BATCH_SIZE);
-    var partialBatch = batch.length < BATCH_SIZE;
-    var today = lisbonDayKey();
-    if (partialBatch && storageGet(localStore, LAST_PARTIAL_UPLOAD_DAY_KEY) === today) {
-      schedule(FLUSH_MS);
-      return;
-    }
     flushBusy = true;
 
     try {
@@ -18174,9 +18149,8 @@ html body .leg-card-new .copy-all-new{
         });
         saveQueue();
         retryStep = 0;
-        if (partialBatch && Object.keys(retryIds).length === 0) {
-          storageSet(localStore, LAST_PARTIAL_UPLOAD_DAY_KEY, today);
-        }
+        // Acknowledge only what the server confirmed. New or retryable events
+        // remain persisted and are sent in the next short cycle.
         if (queue.length) schedule(Object.keys(retryIds).length ? 2000 : 50);
       } else {
         // Progressive backoff with jitter prevents clients retrying together.
@@ -18413,8 +18387,8 @@ html body .leg-card-new .copy-all-new{
     installWrappers();
     bindDom();
 
-    // Reenvia a fila persistida no arranque. Lotes parciais ficam limitados
-    // a um envio confirmado por dia; lotes de 100 seguem imediatamente.
+    // Reenvia a fila persistida no arranque. Lotes parciais são sincronizados
+    // em até 60 segundos; lotes de 100 seguem imediatamente.
     if (queue.length) flush(0);
 
     window.addEventListener('online', function () {
