@@ -39,3 +39,28 @@ Important limitation: Adimite's terms also state that campaigns are not reviewed
 ## Measurement
 
 Use the ad network's own aggregate publisher report for impressions, valid clicks, and earnings. Do not add a visitor identifier or persist user-level ad analytics in VÉRIX. Compare the effective RPM and fill rate after a real test period; don't extrapolate publisher revenue from visits alone.
+
+
+## Research update — 2026-12-02
+
+### Adimite
+- The public home page lists Stripe card funding and publisher payouts under "Not yet" and says Stripe keys must be added before the feature is live; balances are demo balances until then.
+- The Terms say publisher payouts go through Stripe Connect with a USD 10 minimum, but this conflicts with the public implementation-status statement.
+- The service also states campaigns are not reviewed before serving.
+- Do not activate or count revenue until the operator confirms in writing that live Stripe Connect payouts are enabled for a Portuguese publisher, and confirms how ads can be previewed/blocked before they are served.
+
+### RevContent alternative
+- RevContent's official FAQ currently states cookieless Restricted mode is available, no minimum traffic is required, and standard IAB banner sizes are supported.
+- Its privacy/consent documentation says publishers who do not host a consent mechanism can request core widget functionality only, without personalization via UUID, IP or similar.
+- Its current payment FAQ states a USD 100 PayPal minimum for international publishers and requires an approved W-8BEN. The Publisher Agreement page still contains a USD 250 threshold; this discrepancy must be clarified in writing before relying on payouts.
+- Every ad is reviewed before serving according to current RevContent FAQ; domains are manually reviewed before widgets are approved.
+
+### Current decision
+Keep this branch and PR as disabled scaffolding only. Do not merge or deploy until one candidate confirms (in writing) all of:
+1. Portuguese individual publisher eligibility and live payout availability;
+2. actual payout threshold, fees and required tax form;
+3. a no-cookie / no-personalization mode that does not require a CMP banner;
+4. standard display banner placement and sufficient creative/category controls;
+5. approval of the VÉRIX operational web app and its traffic source.
+
+Two email enquiries have been prepared in the connected VÉRIX mailbox but have not been sent.
