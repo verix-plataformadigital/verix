@@ -1426,7 +1426,7 @@ function submitConjunto(event) {
   const ASF_PROXY_URL = 'https://onilkakbgpklxvxuxmks.supabase.co/functions/v1/asf-proxy-v1';
 
   const ASF_TIMEOUT_MS = 15000;
-  const ASF_MAX_ATTEMPTS = 1; // Uma única tentativa física por consulta ASF; nunca repetir após erro.
+  const ASF_MAX_ATTEMPTS = 3; // Até três tentativas; cada nova chamada volta a selecionar o proxy pelo relay.
   const ASF_RETRY_DELAYS_MS = [300, 900];
   const ASF_RETRY_GRAPHQL_DELAYS_MS = [1500, 4000];
   const ASF_GRAPHQL_COOLDOWN_MAX_MS = 30000;
@@ -1660,7 +1660,7 @@ function submitConjunto(event) {
   // O pedido é enviado ao relay VÉRIX por HTTPS; o relay fala com a ASF.
   // Assim o caminho crítico do cliente não depende de CORS/LNA/PNA, split-DNS
   // ou das políticas de acesso do browser à origem ASF.
-  // Uma consulta = um pedido físico. Sem GET de fallback e sem retries.
+  // Até três tentativas controladas no cliente; cada POST ao relay seleciona o próximo proxy.
 
   function obterAsfInstallationId() {
     // The security runtime is the source of truth. In private/embedded browser
@@ -1798,7 +1798,9 @@ function submitConjunto(event) {
         message: null,
         responseBytes: null,
         responseContentType: null,
-        retryAfterMs: 0
+        retryAfterMs: 0,
+        proxyIndex: null,
+        proxyPoolSize: null
       };
 
       var bodyText = '';
@@ -1816,6 +1818,12 @@ function submitConjunto(event) {
           tentativa.status = Number(xhr.Status || 0);
           try {
             tentativa.retryAfterMs = interpretarRetryAfterASF(xhr.GetResponseHeader('Retry-After'));
+          } catch (_) {}
+          try {
+            var xhrProxyIndex = Number(xhr.GetResponseHeader('X-Verix-ASF-Proxy-Index'));
+            if (Number.isInteger(xhrProxyIndex) && xhrProxyIndex > 0) tentativa.proxyIndex = xhrProxyIndex;
+            var xhrProxyCount = Number(xhr.GetResponseHeader('X-Verix-ASF-Proxy-Count'));
+            if (Number.isInteger(xhrProxyCount) && xhrProxyCount > 0) tentativa.proxyPoolSize = xhrProxyCount;
           } catch (_) {}
           bodyText = xhr.ResponseText || '';
         } else {
@@ -1859,6 +1867,10 @@ function submitConjunto(event) {
               if (Number.isFinite(relayQueueWaitMs) && relayQueueWaitMs >= 0) {
                 diag.asfQueueWaitMs = Math.max(Number(diag.asfQueueWaitMs) || 0, relayQueueWaitMs);
               }
+              var relayProxyIndex = Number(res.headers.get('X-Verix-ASF-Proxy-Index'));
+              if (Number.isInteger(relayProxyIndex) && relayProxyIndex > 0) tentativa.proxyIndex = relayProxyIndex;
+              var relayProxyCount = Number(res.headers.get('X-Verix-ASF-Proxy-Count'));
+              if (Number.isInteger(relayProxyCount) && relayProxyCount > 0) tentativa.proxyPoolSize = relayProxyCount;
               tentativa.retryAfterMs = interpretarRetryAfterASF(res.headers.get('Retry-After'));
             }
 
@@ -1954,9 +1966,6 @@ function submitConjunto(event) {
         }
 
         var retryable = asfTentativaRetryable(tentativa.status, tentativa.errorType);
-        if (tentativa.errorType === 'graphql_service_unavailable' && tentativaNo >= 2) {
-          retryable = false;
-        }
         if (!retryable || tentativaNo >= ASF_MAX_ATTEMPTS) {
           if (Number(tentativa.status) >= 200 && Number(tentativa.status) < 300) {
             diag.asfErrorType = null;
