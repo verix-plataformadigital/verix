@@ -45,6 +45,38 @@ function consumeLocalGateRateLimit(key: string): boolean {
   return true;
 }
 
+async function isBuildRegistered(buildId: string): Promise<"allowed" | "blocked" | "unavailable"> {
+  if (!SUPABASE_URL || !SERVICE_KEY) return "unavailable";
+  try {
+    const url = new URL("/rest/v1/verix_build_registry", SUPABASE_URL);
+    url.searchParams.set("select", "build_id");
+    url.searchParams.set("build_id", "eq." + buildId);
+    url.searchParams.set("enabled", "eq.true");
+    url.searchParams.set("limit", "1");
+
+    const response = await fetch(url.toString(), {
+      headers: {
+        apikey: SERVICE_KEY,
+        Authorization: "Bearer " + SERVICE_KEY
+      },
+      signal: AbortSignal.timeout(2000)
+    });
+    if (!response.ok) {
+      throw new Error("build_registry_http_" + response.status);
+    }
+    const rows = await response.json();
+    return Array.isArray(rows) && rows.some((row: any) => row?.build_id === buildId)
+      ? "allowed"
+      : "blocked";
+  } catch (error) {
+    console.warn(
+      "verix_gate_build_registry_unavailable",
+      String((error as Error)?.message || "build_registry_unavailable").slice(0, 120)
+    );
+    return "unavailable";
+  }
+}
+
 async function gateRateLimitAllowed(req: Request): Promise<boolean> {
   const ip = getClientIp(req) || "unknown";
   const keyHash = await hmacHex("gate-ip:" + ip);
@@ -218,6 +250,19 @@ Deno.serve(async (req: Request) => {
 
     if (!/^1\.5-sec-(?:[0-9]{8}-[a-z0-9-]{1,20}|[0-9]{1,8}-[a-f0-9]{7,64})$/i.test(buildId)) {
       return json({ ok: false, error: "invalid_build" }, 400, req);
+    }
+
+    const buildStatus = await isBuildRegistered(buildId);
+    if (buildStatus === "blocked") {
+      return json({ ok: false, error: "build_not_authorized" }, 403, req);
+    }
+    if (buildStatus === "unavailable") {
+      return json(
+        { ok: false, error: "build_registry_unavailable", retryable: true },
+        503,
+        req,
+        { "Retry-After": "5" }
+      );
     }
     if (!installationId || !sessionId || !tabId) {
       return json({ ok: false, error: "invalid_client_identity" }, 400, req);
