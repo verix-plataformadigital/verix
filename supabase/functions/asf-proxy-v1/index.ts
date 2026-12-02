@@ -29,7 +29,7 @@ const UPSTREAM_TIMEOUT_MS = 8000;
 
 const PROXY_USERNAME = Deno.env.get("PROXY_USERNAME") || "";
 const PROXY_PASSWORD = Deno.env.get("PROXY_PASSWORD") || "";
-const MAX_PROXY_ENDPOINTS = 44;
+const MAX_PROXY_ENDPOINTS = 100;
 
 // Per-isolate round-robin. Each Edge isolate keeps its own cursor.
 let proxyCursor = Math.floor(Math.random() * 1_000_000);
@@ -41,8 +41,9 @@ type ProxyEndpoint = {
   transport: "http" | "https" | "socks5";
 };
 
-// Current Webshare plan: 44 dedicated HTTP proxy endpoints supplied on 2026-12-02.
-// Credentials are read only from Supabase secrets and are never stored in this source.
+// Webshare plan capacity: up to 100 direct HTTP proxy endpoints.
+// 44 verified endpoints were supplied on 2026-12-02; additional endpoints can be added
+// to PROXY_URLS, provided the verified 44 remain present. Credentials stay in Supabase secrets.
 const DEFAULT_PROXY_ENDPOINTS = [
   "http://104.143.245.248:6488",
   "http://146.103.3.151:7204",
@@ -95,8 +96,8 @@ const CONFIGURED_PROXY_ENTRIES = PROXY_URLS_CONFIG.trim()
   ? PROXY_URLS_CONFIG.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean)
   : [];
 
-// The current 44-endpoint Webshare list is the source of truth. A stale environment
-// list must not override it; the environment pool is used only when it exactly matches.
+// The current 44-endpoint Webshare list is the minimum trusted set. An environment
+// pool may extend it up to 100 endpoints, but must contain every verified endpoint.
 function canonicalProxySet(entries: string[]): string[] {
   try {
     return entries.map(entry => {
@@ -119,9 +120,10 @@ function canonicalProxySet(entries: string[]): string[] {
 const VERIFIED_PROXY_SET = canonicalProxySet([...DEFAULT_PROXY_ENDPOINTS]);
 const CONFIGURED_PROXY_SET = canonicalProxySet(CONFIGURED_PROXY_ENTRIES);
 const USE_CONFIGURED_PROXY_POOL =
-  CONFIGURED_PROXY_SET.length === MAX_PROXY_ENDPOINTS &&
-  new Set(CONFIGURED_PROXY_SET).size === MAX_PROXY_ENDPOINTS &&
-  CONFIGURED_PROXY_SET.every((value, index) => value === VERIFIED_PROXY_SET[index]);
+  CONFIGURED_PROXY_SET.length >= VERIFIED_PROXY_SET.length &&
+  CONFIGURED_PROXY_SET.length <= MAX_PROXY_ENDPOINTS &&
+  new Set(CONFIGURED_PROXY_SET).size === CONFIGURED_PROXY_SET.length &&
+  VERIFIED_PROXY_SET.every(value => CONFIGURED_PROXY_SET.includes(value));
 const PROXY_POOL_SOURCE = USE_CONFIGURED_PROXY_POOL
   ? "environment_verified"
   : "webshare_verified_list";
@@ -131,7 +133,7 @@ function getProxyPool(): ProxyEndpoint[] {
     ? CONFIGURED_PROXY_ENTRIES
     : [...DEFAULT_PROXY_ENDPOINTS];
 
-  if (entries.length !== MAX_PROXY_ENDPOINTS) {
+  if (entries.length < VERIFIED_PROXY_SET.length || entries.length > MAX_PROXY_ENDPOINTS) {
     throw new Error("proxy_pool_not_configured");
   }
   if (Boolean(PROXY_USERNAME) !== Boolean(PROXY_PASSWORD)) {
@@ -157,7 +159,7 @@ function getProxyPool(): ProxyEndpoint[] {
     };
   });
 
-  if (new Set(parsedPool.map(proxy => proxy.host + ":" + proxy.port)).size !== MAX_PROXY_ENDPOINTS) {
+  if (new Set(parsedPool.map(proxy => proxy.host + ":" + proxy.port)).size !== parsedPool.length) {
     throw new Error("proxy_pool_duplicate_endpoints");
   }
   return parsedPool;
