@@ -41,8 +41,8 @@ type ProxyEndpoint = {
   transport: "http" | "https" | "socks5";
 };
 
-// Proxy pool is managed through the PROXY_URLS environment setting (the IP dashboard).
-// The current confirmed Webshare endpoints are only a safe fallback when PROXY_URLS is absent.
+// Use the environment-managed pool only when it supplies ten distinct valid endpoints.
+// Otherwise restore the ten direct Webshare endpoints confirmed as Working in the Proxy List.
 const DEFAULT_PROXY_ENDPOINTS = [
   "http://45.38.107.97:6014",
   "http://198.23.243.226:6361",
