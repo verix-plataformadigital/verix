@@ -10,7 +10,7 @@ function corsHeaders(req: Request) {
     "Access-Control-Allow-Origin": opaqueLocal ? "*" : (ALLOWED_ORIGINS.has(origin) ? origin : ""),
     "Access-Control-Allow-Headers": "content-type,x-verix-build-id,x-verix-client-token",
     "Access-Control-Allow-Methods": "POST,OPTIONS",
-    "Access-Control-Expose-Headers": "X-Verix-ASF-Relay, X-Verix-ASF-Latency-Ms, X-Verix-ASF-Body-Kind, X-Verix-ASF-GraphQL-Errors, X-Verix-ASF-Data-Present, X-Verix-ASF-Nodes-Count, X-Verix-ASF-Route, X-Verix-ASF-Proxy-Index, Retry-After",
+    "Access-Control-Expose-Headers": "X-Verix-ASF-Relay, X-Verix-ASF-Latency-Ms, X-Verix-ASF-Body-Kind, X-Verix-ASF-GraphQL-Errors, X-Verix-ASF-Data-Present, X-Verix-ASF-Nodes-Count, X-Verix-ASF-Route, X-Verix-ASF-Proxy-Index, X-Verix-ASF-Proxy-Count, Retry-After",
     "Cache-Control": "no-store, max-age=0",
     "Vary": "Origin",
     "X-Content-Type-Options": "nosniff",
@@ -56,28 +56,46 @@ const DEFAULT_PROXY_ENDPOINTS = [
   "http://23.27.208.120:5830"
 ] as const;
 
-// Temporarily quarantine endpoints with repeated TLS EOF, timeout, or proxy-rejection
-// outcomes in live version 49. New IPs from PROXY_URLS enter the pool automatically.
-const QUARANTINED_PROXY_HOSTS = new Set([
-  "64.137.96.74",
-  "198.23.243.226",
-  "38.154.185.97",
-  "84.247.60.125",
-  "191.96.254.138",
-  "198.46.161.42",
-  "104.164.49.38",
-  "23.26.71.145"
-]);
-
 const PROXY_URLS_CONFIG = Deno.env.get("PROXY_URLS") || "";
-const PROXY_POOL_SOURCE = PROXY_URLS_CONFIG.trim() ? "environment" : "fallback";
+const CONFIGURED_PROXY_ENTRIES = PROXY_URLS_CONFIG.trim()
+  ? PROXY_URLS_CONFIG.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean)
+  : [];
+
+// Use the environment-managed pool only when all ten distinct endpoints are present.
+// Otherwise, restore the ten Webshare direct endpoints verified in the Proxy List.
+function hasCompleteConfiguredProxyPool(entries: string[]): boolean {
+  if (entries.length !== MAX_PROXY_ENDPOINTS) return false;
+  try {
+    const identities = entries.map(entry => {
+      const parsed = new URL(entry);
+      if (!["http:", "https:", "socks5:"].includes(parsed.protocol) ||
+          !parsed.hostname ||
+          parsed.username || parsed.password ||
+          parsed.search || parsed.hash ||
+          (parsed.pathname !== "/" && parsed.pathname !== "")) {
+        return "";
+      }
+      return parsed.hostname.toLowerCase() + ":" +
+        (parsed.port || (parsed.protocol === "https:" ? "443" : "80"));
+    });
+    return identities.every(Boolean) &&
+      new Set(identities).size === MAX_PROXY_ENDPOINTS;
+  } catch (_) {
+    return false;
+  }
+}
+
+const USE_CONFIGURED_PROXY_POOL = hasCompleteConfiguredProxyPool(CONFIGURED_PROXY_ENTRIES);
+const PROXY_POOL_SOURCE = USE_CONFIGURED_PROXY_POOL
+  ? "environment"
+  : "verified_static_fallback";
 
 function getProxyPool(): ProxyEndpoint[] {
-  const entries = PROXY_URLS_CONFIG.trim()
-    ? PROXY_URLS_CONFIG.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean)
+  const entries = USE_CONFIGURED_PROXY_POOL
+    ? CONFIGURED_PROXY_ENTRIES
     : [...DEFAULT_PROXY_ENDPOINTS];
 
-  if (entries.length < 1 || entries.length > MAX_PROXY_ENDPOINTS) {
+  if (entries.length !== MAX_PROXY_ENDPOINTS) {
     throw new Error("proxy_pool_not_configured");
   }
   if (Boolean(PROXY_USERNAME) !== Boolean(PROXY_PASSWORD)) {
@@ -102,11 +120,11 @@ function getProxyPool(): ProxyEndpoint[] {
       transport
     };
   });
-  const eligiblePool = parsedPool.filter(proxy => !QUARANTINED_PROXY_HOSTS.has(proxy.host));
-  if (eligiblePool.length < 1) {
-    throw new Error("proxy_pool_no_eligible_endpoints");
+
+  if (new Set(parsedPool.map(proxy => proxy.host + ":" + proxy.port)).size !== MAX_PROXY_ENDPOINTS) {
+    throw new Error("proxy_pool_duplicate_endpoints");
   }
-  return eligiblePool;
+  return parsedPool;
 }
 
 function nextProxyIndex(poolSize: number): number {
@@ -363,6 +381,7 @@ Deno.serve(async (req: Request) => {
       // Never log plates, request URLs, tokens, or the ASF response body.
       console.info("verix_asf_proxy_transport_ok", JSON.stringify({
         proxyPoolSource: PROXY_POOL_SOURCE,
+        proxyPoolSize: proxyPool.length,
         proxyIndex: proxyIndex + 1,
         proxyHost: selectedProxy.host,
         upstreamStatus: upstream.status,
@@ -459,6 +478,7 @@ Deno.serve(async (req: Request) => {
         "X-Verix-ASF-Relay": "1",
         "X-Verix-ASF-Route": "proxy",
         "X-Verix-ASF-Proxy-Index": String(proxyIndex + 1),
+        "X-Verix-ASF-Proxy-Count": String(proxyPool.length),
         "X-Verix-ASF-Latency-Ms": String(elapsedMs),
         "X-Verix-ASF-Body-Kind": bodyKind,
         "X-Verix-ASF-GraphQL-Errors": String(graphqlErrorCount),
