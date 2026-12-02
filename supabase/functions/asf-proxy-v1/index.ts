@@ -29,7 +29,7 @@ const UPSTREAM_TIMEOUT_MS = 8000;
 
 const PROXY_USERNAME = Deno.env.get("PROXY_USERNAME") || "";
 const PROXY_PASSWORD = Deno.env.get("PROXY_PASSWORD") || "";
-const MAX_PROXY_ENDPOINTS = 10;
+const MAX_PROXY_ENDPOINTS = 44;
 
 // Per-isolate round-robin. Each Edge isolate keeps its own cursor.
 let proxyCursor = Math.floor(Math.random() * 1_000_000);
@@ -41,19 +41,53 @@ type ProxyEndpoint = {
   transport: "http" | "https" | "socks5";
 };
 
-// Use the environment-managed pool only when it supplies ten distinct valid endpoints.
-// Otherwise restore the ten direct Webshare endpoints confirmed as Working in the Proxy List.
+// Current Webshare plan: 44 dedicated HTTP proxy endpoints supplied on 2026-12-02.
+// Credentials are read only from Supabase secrets and are never stored in this source.
 const DEFAULT_PROXY_ENDPOINTS = [
-  "http://45.38.107.97:6014",
-  "http://198.23.243.226:6361",
-  "http://38.154.185.97:6370",
-  "http://191.96.254.138:6185",
-  "http://198.46.161.42:5092",
-  "http://64.137.10.153:5803",
-  "http://104.164.49.38:7693",
-  "http://23.26.71.145:5628",
-  "http://104.239.107.47:5699",
-  "http://23.27.208.120:5830"
+  "http://104.143.245.248:6488",
+  "http://146.103.3.151:7204",
+  "http://194.116.250.141:6599",
+  "http://92.113.237.228:7312",
+  "http://89.43.34.121:6138",
+  "http://92.112.85.143:5878",
+  "http://92.112.91.155:6390",
+  "http://138.128.148.222:6782",
+  "http://140.99.199.114:6492",
+  "http://45.43.83.222:6505",
+  "http://64.137.77.138:5573",
+  "http://64.137.95.94:6577",
+  "http://104.239.17.150:6216",
+  "http://104.253.219.53:6462",
+  "http://45.141.81.3:6063",
+  "http://104.239.22.78:6456",
+  "http://92.113.232.20:7604",
+  "http://145.223.41.159:6430",
+  "http://82.29.210.188:8031",
+  "http://64.137.73.182:5270",
+  "http://64.137.93.179:6636",
+  "http://45.38.122.39:6947",
+  "http://45.141.80.149:5875",
+  "http://45.43.191.124:6085",
+  "http://45.93.45.206:6391",
+  "http://45.95.13.58:5743",
+  "http://181.214.37.62:6747",
+  "http://45.93.45.30:6215",
+  "http://45.93.45.254:6439",
+  "http://181.214.37.134:6819",
+  "http://181.214.6.6:5191",
+  "http://45.93.45.119:6304",
+  "http://45.93.45.45:6230",
+  "http://45.93.45.56:6241",
+  "http://181.214.37.129:6814",
+  "http://45.95.13.9:5694",
+  "http://45.93.45.5:6190",
+  "http://181.214.37.216:6901",
+  "http://181.214.37.205:6890",
+  "http://181.214.37.252:6937",
+  "http://45.95.13.240:5925",
+  "http://181.214.37.131:6816",
+  "http://181.214.6.184:5369",
+  "http://181.214.37.145:6830"
 ] as const;
 
 const PROXY_URLS_CONFIG = Deno.env.get("PROXY_URLS") || "";
@@ -61,8 +95,8 @@ const CONFIGURED_PROXY_ENTRIES = PROXY_URLS_CONFIG.trim()
   ? PROXY_URLS_CONFIG.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean)
   : [];
 
-// The dashboard list is the source of truth. A syntactically valid but stale
-// environment list must not override the exact ten current Webshare endpoints.
+// The current 44-endpoint Webshare list is the source of truth. A stale environment
+// list must not override it; the environment pool is used only when it exactly matches.
 function canonicalProxySet(entries: string[]): string[] {
   try {
     return entries.map(entry => {
