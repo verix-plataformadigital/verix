@@ -41,9 +41,28 @@ type ProxyEndpoint = {
   transport: "http" | "https" | "socks5";
 };
 
+// Proxy pool is managed through the PROXY_URLS environment setting (the IP dashboard).
+// The current confirmed Webshare endpoints are only a safe fallback when PROXY_URLS is absent.
+const DEFAULT_PROXY_ENDPOINTS = [
+  "http://45.38.107.97:6014",
+  "http://198.23.243.226:6361",
+  "http://38.154.185.97:6370",
+  "http://191.96.254.138:6185",
+  "http://198.46.161.42:5092",
+  "http://64.137.10.153:5803",
+  "http://104.164.49.38:7693",
+  "http://23.26.71.145:5628",
+  "http://104.239.107.47:5699",
+  "http://23.27.208.120:5830"
+] as const;
+
+const PROXY_URLS_CONFIG = Deno.env.get("PROXY_URLS") || "";
+const PROXY_POOL_SOURCE = PROXY_URLS_CONFIG.trim() ? "environment" : "fallback";
+
 function getProxyPool(): ProxyEndpoint[] {
-  const raw = Deno.env.get("PROXY_URLS") || "";
-  const entries = raw.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean);
+  const entries = PROXY_URLS_CONFIG.trim()
+    ? PROXY_URLS_CONFIG.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean)
+    : [...DEFAULT_PROXY_ENDPOINTS];
 
   if (entries.length < 1 || entries.length > MAX_PROXY_ENDPOINTS) {
     throw new Error("proxy_pool_not_configured");
@@ -55,7 +74,8 @@ function getProxyPool(): ProxyEndpoint[] {
   return entries.map(entry => {
     const parsed = new URL(entry);
     if (!["http:", "https:", "socks5:"].includes(parsed.protocol) ||
-        !parsed.hostname || parsed.username || parsed.password ||
+        !parsed.hostname ||
+        parsed.username || parsed.password ||
         parsed.search || parsed.hash ||
         (parsed.pathname !== "/" && parsed.pathname !== "")) {
       throw new Error("proxy_endpoint_invalid");
@@ -322,6 +342,15 @@ Deno.serve(async (req: Request) => {
       const elapsedMs = Date.now() - started;
       const upstreamContentType = upstream.headers.get("content-type") || "";
 
+      // Never log plates, request URLs, tokens, or the ASF response body.
+      console.info("verix_asf_proxy_transport_ok", JSON.stringify({
+        proxyPoolSource: PROXY_POOL_SOURCE,
+        proxyIndex: proxyIndex + 1,
+        proxyHost: selectedProxy.host,
+        upstreamStatus: upstream.status,
+        elapsedMs
+      }));
+
       // Diagnostics deliberately exclude the plate, raw body, and insurer/policy fields.
       // This distinguishes GraphQL errors (often HTTP 200) from transport/HTML failures.
       let bodyKind = "json";
@@ -428,10 +457,43 @@ Deno.serve(async (req: Request) => {
       });
     } catch (error) {
       const aborted = (error as Error)?.name === "AbortError";
+      const errorName = cleanText((error as Error)?.name || "Error", 80);
+      const errorCause = (error as any)?.cause;
+      const redactTransportMessage = (value: unknown) => {
+        let message = String(value ?? "");
+        const marker = "https://ext01.asf.com.pt/api/src/?";
+        const markerIndex = message.indexOf(marker);
+        if (markerIndex >= 0) {
+          const endIndex = message.indexOf(" ", markerIndex);
+          message = message.slice(0, markerIndex) + marker + "[REDACTED]" +
+            (endIndex >= 0 ? message.slice(endIndex) : "");
+        }
+        message = message.replace(/(?:license|matricula)\s*[:=]\s*["'][^"']+["']/gi, "license=[REDACTED]");
+        return cleanText(message, 220);
+      };
+      const errorMessage = redactTransportMessage((error as Error)?.message || error);
+      const causeName = cleanText(errorCause?.name || "", 80);
+      const causeMessage = redactTransportMessage(errorCause?.message || "");
+      const diagnosticMessage = [errorMessage, causeMessage].filter(Boolean).join(" | ");
+      const proxyRejected = /407|no_proxies_allocated|proxy authentication|proxy auth required|proxy connect/i.test(diagnosticMessage);
+      console.error("verix_asf_proxy_transport_failed", JSON.stringify({
+        proxyPoolSource: PROXY_POOL_SOURCE,
+        proxyIndex: proxyIndex + 1,
+        proxyHost: selectedProxy.host,
+        proxyPort: selectedProxy.port,
+        elapsedMs: Date.now() - started,
+        errorName,
+        errorMessage,
+        causeName,
+        causeMessage,
+        category: proxyRejected ? "proxy_rejected_or_replaced" : (aborted ? "upstream_timeout" : "upstream_network")
+      }));
       return json({
         ok: false,
-        error: aborted ? "upstream_timeout" : "upstream_network",
-        message: aborted ? "ASF upstream timeout" : "ASF upstream network error"
+        error: proxyRejected ? "proxy_rejected_or_replaced" : (aborted ? "upstream_timeout" : "upstream_network"),
+        message: proxyRejected
+          ? "Webshare rejected this proxy endpoint (407 or no longer allocated)"
+          : (aborted ? "ASF upstream timeout" : "ASF upstream network error")
       }, aborted ? 504 : 502, req);
     } finally {
       upstreamClient?.close();
