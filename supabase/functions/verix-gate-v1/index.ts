@@ -46,32 +46,44 @@ function consumeLocalGateRateLimit(key: string): boolean {
 }
 
 async function isBuildRegistered(buildId: string): Promise<"allowed" | "blocked" | "unavailable"> {
-  if (!SUPABASE_URL || !SERVICE_KEY) return "unavailable";
-  try {
-    const url = new URL("/rest/v1/verix_build_registry", SUPABASE_URL);
-    url.searchParams.set("select", "build_id");
-    url.searchParams.set("build_id", "eq." + buildId);
-    url.searchParams.set("enabled", "eq.true");
-    url.searchParams.set("limit", "1");
+  if (!SUPABASE_URL) return "unavailable";
 
-    const response = await fetch(url.toString(), {
-      headers: {
-        apikey: SERVICE_KEY,
-        Authorization: "Bearer " + SERVICE_KEY
-      },
-      signal: AbortSignal.timeout(2000)
-    });
+  // Public RPC returns only a boolean; it never exposes registry rows.
+  // EXECUTE is explicitly granted to anon/authenticated/service_role.
+  const apiKey =
+    Deno.env.get("SUPABASE_ANON_KEY") ||
+    Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ||
+    SERVICE_KEY;
+  if (!apiKey) return "unavailable";
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL + "/rest/v1/rpc/verix2_is_build_authorized",
+      {
+        method: "POST",
+        headers: {
+          apikey: apiKey,
+          Authorization: "Bearer " + apiKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ p_build_id: buildId }),
+        signal: AbortSignal.timeout(2000)
+      }
+    );
+
     if (!response.ok) {
-      throw new Error("build_registry_http_" + response.status);
+      const detail = (await response.text().catch(() => "")).slice(0, 160);
+      throw new Error("build_registry_rpc_http_" + response.status + " " + detail);
     }
-    const rows = await response.json();
-    return Array.isArray(rows) && rows.some((row: any) => row?.build_id === buildId)
-      ? "allowed"
-      : "blocked";
+
+    const result = await response.json();
+    if (result === true) return "allowed";
+    if (result === false) return "blocked";
+    throw new Error("build_registry_rpc_invalid_response");
   } catch (error) {
     console.warn(
       "verix_gate_build_registry_unavailable",
-      String((error as Error)?.message || "build_registry_unavailable").slice(0, 120)
+      String((error as Error)?.message || "build_registry_unavailable").slice(0, 180)
     );
     return "unavailable";
   }
