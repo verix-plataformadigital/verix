@@ -7199,7 +7199,11 @@ html body #asfRateWidget .asf-rate-sub[data-window-state="ready"]{
         <span>ISENÇÃO</span><i aria-hidden="true">*</i><span>FIRMEZA</span><i aria-hidden="true">*</i><span>CORTESIA</span>
       </div>
       </div>
-    <footer class="vx-home-footer"><div class="vx-home-footer-brand"><span class="vx-home-footer-dot" aria-hidden="true"></span><strong>VÉRIX</strong><span>APOIO OPERACIONAL</span></div><p>Confirma sempre a legislação e os dados nas fontes oficiais antes da utilização em serviço.</p><a class="vx-home-footer-contact" href="mailto:verix.plataformadigital@gmail.com?subject=V%C3%89RIX%20-%20Sugest%C3%A3o%20%2F%20Erro" aria-label="Contactar a equipa VÉRIX"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span>Contactar a equipa</span><b aria-hidden="true">↗</b></a>
+    <aside id="verixAdSlot" class="vx-ad-slot" hidden aria-label="Publicidade" data-ad-zone="">
+  <span class="vx-ad-slot-label">PUBLICIDADE</span>
+  <div id="verixAdMount" class="vx-ad-slot-mount"></div>
+</aside>
+<footer class="vx-home-footer"><div class="vx-home-footer-brand"><span class="vx-home-footer-dot" aria-hidden="true"></span><strong>VÉRIX</strong><span>APOIO OPERACIONAL</span></div><p>Confirma sempre a legislação e os dados nas fontes oficiais antes da utilização em serviço.</p><a class="vx-home-footer-contact" href="mailto:verix.plataformadigital@gmail.com?subject=V%C3%89RIX%20-%20Sugest%C3%A3o%20%2F%20Erro" aria-label="Contactar a equipa VÉRIX"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span>Contactar a equipa</span><b aria-hidden="true">↗</b></a>
   <span class="vx-home-footer-unofficial">NÃO OFICIAL</span><span class="vx-home-footer-credit" aria-label="Desenvolvido por A Voz da Brigada"><span>DESENVOLVIDO POR:</span><strong>A Voz da Brigada</strong></span></footer>
   </main>
 </div>
@@ -21016,5 +21020,106 @@ html.vx-mobile-bootstrap body #verixAsfNoticeOverlay .vx-final-content{backgroun
 html.vx-mobile-bootstrap body #verixAsfNoticeOverlay .vx-final-scroll{background:#041521!important;}
 html.vx-mobile-bootstrap body #verixAsfNoticeOverlay .vx-final-continue{min-height:54px!important;font-size:16px!important;}
 </style>
+<style id="verix-cookieless-ad-slot">
+#mainMenuScreen .vx-ad-slot{
+  width:min(520px,calc(100% - 24px));
+  margin:5px auto 9px;
+  padding:5px 9px 7px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  box-sizing:border-box;
+  border:1px solid rgba(110,165,139,.22);
+  border-radius:8px;
+  background:rgba(8,24,19,.78);
+  color:#b8cbbf;
+}
+#mainMenuScreen .vx-ad-slot[hidden]{display:none!important}
+#mainMenuScreen .vx-ad-slot-label{
+  display:block;
+  color:#aabdaf;
+  font:700 8px/1.2 Inter,"Segoe UI",Arial,sans-serif;
+  letter-spacing:1px;
+}
+#mainMenuScreen .vx-ad-slot-mount{
+  width:100%;
+  min-width:0;
+  display:block;
+  overflow:hidden;
+}
+#mainMenuScreen .vx-ad-slot-mount > *{
+  max-width:100%;
+  box-sizing:border-box;
+}
+html body.theme-light #mainMenuScreen .vx-ad-slot{
+  background:#f7faf8;
+  border-color:#d6e4da;
+  color:#40584b;
+}
+</style>
+<script id="verix-cookieless-ad-loader">
+(function(){
+  'use strict';
+  var slot=document.getElementById('verixAdSlot');
+  var mount=document.getElementById('verixAdMount');
+  if(!slot||!mount)return;
+
+  // Empty until the publisher's approved Adimite zone ID is supplied.
+  // This keeps the production app ad-free until the account and placement are validated.
+  var zone=String(slot.getAttribute('data-ad-zone')||'').trim();
+  if(!zone||zone==='PENDING')return;
+
+  // Ads run only on the official online web app, never in the portable/local Windows host.
+  if(location.protocol!=='https:'||location.hostname!=='verix-plataformadigital.github.io')return;
+  if(!/^[A-Za-z0-9_-]{8,100}$/.test(zone))return;
+
+  var menu=document.getElementById('mainMenuScreen');
+  var notice=document.getElementById('verixAsfNoticeOverlay');
+  if(!menu)return;
+  var loaded=false;
+
+  function canShow(){
+    if(!menu.classList.contains('show'))return false;
+    if(notice&&notice.getAttribute('aria-hidden')!=='true')return false;
+    var style=window.getComputedStyle(menu);
+    if(style.display==='none'||style.visibility==='hidden'||style.opacity==='0')return false;
+    var rect=slot.getBoundingClientRect();
+    return rect.width>0&&rect.height>0&&rect.top<window.innerHeight&&rect.bottom>0;
+  }
+
+  function loadAd(){
+    if(loaded||!canShow())return;
+    loaded=true;
+    slot.hidden=false;
+    var script=document.createElement('script');
+    script.async=true;
+    script.referrerPolicy='strict-origin-when-cross-origin';
+    script.src='https://www.adimite.com/api/serve/'+encodeURIComponent(zone);
+    script.onerror=function(){slot.hidden=true;};
+    mount.appendChild(script);
+  }
+
+  // Load a single ad only when the menu/slot is visible. No cookies, local storage,
+  // analytics tags, refresh timer or repeated ad requests are added by this loader.
+  if(typeof IntersectionObserver==='function'){
+    var observer=new IntersectionObserver(function(entries){
+      if(entries.some(function(entry){return entry.isIntersecting&&entry.intersectionRatio>=0.15;})){
+        loadAd();
+        observer.disconnect();
+      }
+    },{threshold:[0.15]});
+    observer.observe(slot);
+  }else{
+    window.addEventListener('load',function(){window.setTimeout(loadAd,900);},{once:true});
+  }
+
+  var mutations=new MutationObserver(function(){if(canShow())loadAd();});
+  mutations.observe(menu,{attributes:true,attributeFilter:['class','style']});
+  if(notice)mutations.observe(notice,{attributes:true,attributeFilter:['aria-hidden','class','style']});
+  if(document.readyState==='complete')window.setTimeout(loadAd,900);
+  else window.addEventListener('load',function(){window.setTimeout(loadAd,900);},{once:true});
+})();
+</script>
 </body>
 </html>
