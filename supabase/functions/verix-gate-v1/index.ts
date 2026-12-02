@@ -4,6 +4,90 @@ const GATE_SECRET =
   Deno.env.get("VERIX_GATE_SECRET") ||
   Deno.env.get("VERIX_ADMIN_SECRET") ||
   "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+
+const GATE_RATE_LIMIT = 60;
+const GATE_RATE_WINDOW_SECONDS = 60;
+const GATE_RATE_WINDOW_MS = GATE_RATE_WINDOW_SECONDS * 1000;
+const localGateRateLimits = new Map<string, { startedAt: number; count: number }>();
+
+function getClientIp(req: Request): string {
+  const cf = req.headers.get("cf-connecting-ip");
+  if (cf) return cf.trim();
+  const real = req.headers.get("x-real-ip");
+  if (real) return real.trim();
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0].trim();
+  return "unknown";
+}
+
+function consumeLocalGateRateLimit(key: string): boolean {
+  const now = Date.now();
+  let state = localGateRateLimits.get(key);
+  if (!state || now - state.startedAt >= GATE_RATE_WINDOW_MS) {
+    state = { startedAt: now, count: 0 };
+  }
+  if (state.count >= GATE_RATE_LIMIT) {
+    localGateRateLimits.set(key, state);
+    return false;
+  }
+  state.count += 1;
+  localGateRateLimits.set(key, state);
+
+  if (localGateRateLimits.size > 4096) {
+    for (const [candidate, item] of localGateRateLimits) {
+      if (now - item.startedAt >= GATE_RATE_WINDOW_MS * 2) {
+        localGateRateLimits.delete(candidate);
+      }
+    }
+  }
+  return true;
+}
+
+async function gateRateLimitAllowed(req: Request): Promise<boolean> {
+  const ip = getClientIp(req) || "unknown";
+  const keyHash = await hmacHex("gate-ip:" + ip);
+  const rateKey = "gate:" + keyHash;
+
+  if (SUPABASE_URL && SERVICE_KEY) {
+    try {
+      const response = await fetch(
+        SUPABASE_URL + "/rest/v1/rpc/verix2_consume_rate_limit",
+        {
+          method: "POST",
+          headers: {
+            apikey: SERVICE_KEY,
+            Authorization: "Bearer " + SERVICE_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            p_key: rateKey,
+            p_limit: GATE_RATE_LIMIT,
+            p_window_seconds: GATE_RATE_WINDOW_SECONDS
+          }),
+          signal: AbortSignal.timeout(1500)
+        }
+      );
+      if (!response.ok) {
+        throw new Error("rate_limit_rpc_http_" + response.status);
+      }
+      const result = await response.json();
+      if (typeof result === "boolean") return result;
+      if (Array.isArray(result) && typeof result[0] === "boolean") return result[0];
+      throw new Error("rate_limit_rpc_invalid_response");
+    } catch (error) {
+      console.warn(
+        "verix_gate_rate_limit_fallback",
+        String((error as Error)?.message || "rate_limit_rpc_unavailable").slice(0, 120)
+      );
+    }
+  }
+
+  // Local fallback preserves availability during a brief PostgREST outage.
+  // The key is HMACed; raw client IP addresses are never stored or logged.
+  return consumeLocalGateRateLimit(rateKey);
+}
 
 const ALLOWED_ORIGINS = new Set([
   "https://verix.vxops.workers.dev",
@@ -67,10 +151,19 @@ function corsHeaders(req: Request): Record<string, string> {
   };
 }
 
-function json(data: unknown, status: number, req: Request) {
+function json(
+  data: unknown,
+  status: number,
+  req: Request,
+  extraHeaders: Record<string, string> = {}
+) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...corsHeaders(req), "Content-Type": "application/json; charset=utf-8" }
+    headers: {
+      ...corsHeaders(req),
+      "Content-Type": "application/json; charset=utf-8",
+      ...extraHeaders
+    }
   });
 }
 
@@ -105,6 +198,15 @@ Deno.serve(async (req: Request) => {
         (/Firefox\//i.test(req.headers.get("user-agent") || "") ? "Firefox" : "other"))
     }));
     return json({ ok: false, error: "origin_not_allowed" }, 403, req);
+  }
+
+  if (!(await gateRateLimitAllowed(req))) {
+    return json(
+      { ok: false, error: "rate_limited", retry_after_seconds: GATE_RATE_WINDOW_SECONDS },
+      429,
+      req,
+      { "Retry-After": String(GATE_RATE_WINDOW_SECONDS) }
+    );
   }
 
   try {
