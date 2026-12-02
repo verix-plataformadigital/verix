@@ -25,7 +25,7 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const ASF_ORIGIN = "https://ext01.asf.com.pt";
 const ASF_PATH = "/api/src/";
 const MAX_BODY_BYTES = 16 * 1024;
-const UPSTREAM_TIMEOUT_MS = 15000;
+const UPSTREAM_TIMEOUT_MS = 8000;
 
 const PROXY_USERNAME = Deno.env.get("PROXY_USERNAME") || "";
 const PROXY_PASSWORD = Deno.env.get("PROXY_PASSWORD") || "";
@@ -61,12 +61,11 @@ const CONFIGURED_PROXY_ENTRIES = PROXY_URLS_CONFIG.trim()
   ? PROXY_URLS_CONFIG.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean)
   : [];
 
-// Use the environment-managed pool only when all ten distinct endpoints are present.
-// Otherwise, restore the ten Webshare direct endpoints verified in the Proxy List.
-function hasCompleteConfiguredProxyPool(entries: string[]): boolean {
-  if (entries.length !== MAX_PROXY_ENDPOINTS) return false;
+// The dashboard list is the source of truth. A syntactically valid but stale
+// environment list must not override the exact ten current Webshare endpoints.
+function canonicalProxySet(entries: string[]): string[] {
   try {
-    const identities = entries.map(entry => {
+    return entries.map(entry => {
       const parsed = new URL(entry);
       if (!["http:", "https:", "socks5:"].includes(parsed.protocol) ||
           !parsed.hostname ||
@@ -77,18 +76,21 @@ function hasCompleteConfiguredProxyPool(entries: string[]): boolean {
       }
       return parsed.hostname.toLowerCase() + ":" +
         (parsed.port || (parsed.protocol === "https:" ? "443" : "80"));
-    });
-    return identities.every(Boolean) &&
-      new Set(identities).size === MAX_PROXY_ENDPOINTS;
+    }).sort();
   } catch (_) {
-    return false;
+    return [];
   }
 }
 
-const USE_CONFIGURED_PROXY_POOL = hasCompleteConfiguredProxyPool(CONFIGURED_PROXY_ENTRIES);
+const VERIFIED_PROXY_SET = canonicalProxySet([...DEFAULT_PROXY_ENDPOINTS]);
+const CONFIGURED_PROXY_SET = canonicalProxySet(CONFIGURED_PROXY_ENTRIES);
+const USE_CONFIGURED_PROXY_POOL =
+  CONFIGURED_PROXY_SET.length === MAX_PROXY_ENDPOINTS &&
+  new Set(CONFIGURED_PROXY_SET).size === MAX_PROXY_ENDPOINTS &&
+  CONFIGURED_PROXY_SET.every((value, index) => value === VERIFIED_PROXY_SET[index]);
 const PROXY_POOL_SOURCE = USE_CONFIGURED_PROXY_POOL
-  ? "environment"
-  : "verified_static_fallback";
+  ? "environment_verified"
+  : "webshare_verified_list";
 
 function getProxyPool(): ProxyEndpoint[] {
   const entries = USE_CONFIGURED_PROXY_POOL
