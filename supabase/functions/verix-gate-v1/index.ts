@@ -227,16 +227,30 @@ Deno.serve(async (req: Request) => {
   // Só permitimos origem ausente para clientes Chromium conhecidos; origens web explícitas
   // continuam sujeitas à lista permitida e nunca são refletidas indiscriminadamente.
   const ua = req.headers.get("user-agent") || "";
+  const contentType = (req.headers.get("content-type") || "").toLowerCase();
+  const secFetchSite = req.headers.get("sec-fetch-site") || "";
   const portableOriginlessChromium =
     !origin &&
     /(?:Chrome|Chromium|Edg|SamsungBrowser)\//i.test(ua) &&
     !/(?:HeadlessChrome|Google-Read-Aloud|bot|crawler|spider)/i.test(ua);
 
-  if (!(isSupportedOrigin(origin) || legacyLocal(req) || portableOriginlessChromium)) {
+  // The packaged Windows VÉRIX client uses WinHTTP (ActiveX). WinHTTP sends
+  // application/json but may omit both Origin and User-Agent. Accept only this
+  // originless native shape; build allowlist, installation identity, global
+  // per-IP rate limit and signed 15-minute token checks still apply below.
+  const portableOriginlessWinHttp =
+    !origin &&
+    !ua &&
+    contentType.startsWith("application/json") &&
+    !secFetchSite;
+
+  if (!(isSupportedOrigin(origin) || legacyLocal(req) ||
+        portableOriginlessChromium || portableOriginlessWinHttp)) {
     console.warn("verix_gate_origin_rejected", JSON.stringify({
       originType: origin === "null" ? "opaque" : (origin ? "web" : "missing"),
       origin: origin && origin !== "null" && ALLOWED_ORIGINS.has(origin) ? origin : undefined,
       secFetchSite: req.headers.get("sec-fetch-site") || "not-provided",
+      portableWinHttp: portableOriginlessWinHttp,
       userAgentFamily: /Edg\//i.test(req.headers.get("user-agent") || "") ? "Edge" :
         (/Chrome\//i.test(req.headers.get("user-agent") || "") ? "Chrome" :
         (/Firefox\//i.test(req.headers.get("user-agent") || "") ? "Firefox" : "other"))
