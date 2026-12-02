@@ -46,7 +46,7 @@ jobs:
 
       - name: Build secure release
         env:
-          VERIX_BUILD_ID: "1.5-sec-${{ github.run_number }}-${{ github.sha }}"
+          VERIX_BUILD_ID: "1.5-sec-20261202-a" # Change only when issuing a new security release.
         run: npm run build:secure
 
       - name: Verify secure build
