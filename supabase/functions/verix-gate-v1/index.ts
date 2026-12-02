@@ -223,6 +223,20 @@ Deno.serve(async (req: Request) => {
   }
 
   const origin = req.headers.get("origin") || "";
+  const originCategory = !origin ? "missing" : origin === "null" ? "opaque" : "web";
+  const originHost = (() => {
+    try { return origin && origin !== "null" ? new URL(origin).host : ""; }
+    catch (_) { return "invalid"; }
+  })();
+  // Do not log request bodies, tokens, matrícula, installation/session/tab identifiers.
+  console.log("verix_gate_request_context", JSON.stringify({
+    method: req.method,
+    originCategory,
+    originHost,
+    userAgentPresent: Boolean(req.headers.get("user-agent")),
+    contentType: (req.headers.get("content-type") || "").split(";")[0],
+    secFetchSite: req.headers.get("sec-fetch-site") || "missing"
+  }));
   // Aplicação portátil: alguns Chromium em file:// omitem Origin em vez de enviar "null".
   // Só permitimos origem ausente para clientes Chromium conhecidos; origens web explícitas
   // continuam sujeitas à lista permitida e nunca são refletidas indiscriminadamente.
@@ -255,15 +269,32 @@ Deno.serve(async (req: Request) => {
         (/Chrome\//i.test(req.headers.get("user-agent") || "") ? "Chrome" :
         (/Firefox\//i.test(req.headers.get("user-agent") || "") ? "Firefox" : "other"))
     }));
-    return json({ ok: false, error: "origin_not_allowed" }, 403, req);
+    console.warn("verix_gate_denied", JSON.stringify({
+      reason: "origin_not_allowed",
+      originCategory,
+      originHost,
+      uaPresent: Boolean(ua),
+      uaFamily: /Edg\\//i.test(ua) ? "edge" : /Chrome\\//i.test(ua) ? "chrome" : /Trident\\//i.test(ua) ? "legacy" : "other"
+    }));
+    return json(
+      { ok: false, error: "origin_not_allowed" },
+      403,
+      req,
+      { "X-Verix-Gate-Reason": "origin_not_allowed" }
+    );
   }
 
   if (!(await gateRateLimitAllowed(req))) {
+    console.warn("verix_gate_denied", JSON.stringify({
+      reason: "rate_limited",
+      limit: GATE_RATE_LIMIT,
+      windowSeconds: GATE_RATE_WINDOW_SECONDS
+    }));
     return json(
       { ok: false, error: "rate_limited", retry_after_seconds: GATE_RATE_WINDOW_SECONDS },
       429,
       req,
-      { "Retry-After": String(GATE_RATE_WINDOW_SECONDS) }
+      { "Retry-After": String(GATE_RATE_WINDOW_SECONDS), "X-Verix-Gate-Reason": "rate_limited" }
     );
   }
 
@@ -279,8 +310,21 @@ Deno.serve(async (req: Request) => {
     }
 
     const buildStatus = await isBuildRegistered(buildId);
+    console.log("verix_gate_build_check", JSON.stringify({
+      buildId,
+      result: buildStatus
+    }));
     if (buildStatus === "blocked") {
-      return json({ ok: false, error: "build_not_authorized" }, 403, req);
+      console.warn("verix_gate_denied", JSON.stringify({
+        reason: "build_not_authorized",
+        buildId
+      }));
+      return json(
+        { ok: false, error: "build_not_authorized" },
+        403,
+        req,
+        { "X-Verix-Gate-Reason": "build_not_authorized" }
+      );
     }
     if (buildStatus === "unavailable") {
       return json(
