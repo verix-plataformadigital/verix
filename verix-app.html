@@ -7105,8 +7105,8 @@ html body #asfRateWidget .asf-rate-sub[data-window-state="ready"]{
         </div>
         <span class="vx-final-kicker"><i></i> MENSAGEM AOS UTILIZADORES</span>
         <div class="vx-final-hero-copy">
-          <h1 id="vxFinalTitle">O <em>VÉRIX</em> evolui com quem está no terreno.</h1>
-          <p>Uma plataforma independente com ferramentas de consulta e apoio à atividade operacional de fiscalização rodoviária.</p>
+          <h1 id="vxFinalTitle">Uma ferramenta. <em>Mais clareza no terreno.</em></h1>
+          <p>Plataforma independente, com ferramentas de consulta e apoio à atividade operacional.</p>
         </div>
       </div>
 
@@ -7116,22 +7116,22 @@ html body #asfRateWidget .asf-rate-sub[data-window-state="ready"]{
           <p class="vx-final-thanks">Obrigado pela confiança e utilização do VÉRIX.</p>
         </section>
 
-        <section class="vx-final-curiosity" aria-label="Curiosidade: cerca de 6,2 por cento das pesquisas ASF não devolvem um registo de seguro obrigatório">
-          <div class="vx-final-curiosity-rate">6,2%</div>
+        <section class="vx-final-curiosity" aria-label="Curiosidade: cerca de 5,5 por cento das consultas ASF não devolvem um registo de seguro obrigatório">
+          <div class="vx-final-curiosity-rate">5,5%</div>
           <div class="vx-final-curiosity-copy">
             <span>CURIOSIDADE OPERACIONAL</span>
-            <p>Em cerca de uma em cada 16 consultas, a base de dados da ASF não devolve um registo de seguro obrigatório.</p>
+            <p>Em cerca de 5,5% das consultas, a base de dados da ASF não devolve um registo de seguro obrigatório.</p>
             <small>A ausência de resultado não confirma, por si só, a inexistência de seguro. Confirme sempre a situação através dos canais oficiais.</small>
           </div>
         </section>
 
         <section class="vx-final-messages" aria-label="Informação sobre o VÉRIX">
           <article>
-            <span>EM CONSTANTE EVOLUÇÃO</span>
+            <span>EVOLUÇÃO CONTÍNUA</span>
             <p>O contributo dos utilizadores ajuda a orientar melhorias e novas funcionalidades. Partilhe sugestões e divulgue o VÉRIX junto de outros profissionais.</p>
           </article>
           <article>
-            <span>APOIO, NÃO SUBSTITUIÇÃO</span>
+            <span>APOIO OPERACIONAL</span>
             <p>Ferramenta independente de apoio operacional. Não substitui os sistemas, procedimentos ou fontes oficiais. Confirme sempre a informação junto das entidades competentes.</p>
           </article>
         </section>
@@ -7142,7 +7142,7 @@ html body #asfRateWidget .asf-rate-sub[data-window-state="ready"]{
       </div>
     </div>
     <footer class="vx-final-footer">
-      <button type="button" class="verix-asf-notice-continue vx-final-continue" aria-label="Continuar para a aplicação" onclick="fecharAvisoASFInicial()">CONTINUAR <span aria-hidden="true">→</span></button>
+      <button type="button" class="verix-asf-notice-continue vx-final-continue" aria-label="Continuar para a aplicação" onclick="fecharAvisoASFInicial()">ENTRAR NO VÉRIX <span aria-hidden="true">→</span></button>
     </footer>
   </section>
 </div>
@@ -21026,6 +21026,111 @@ html.vx-mobile-bootstrap body #verixAsfNoticeOverlay .vx-final-curiosity-copy p{
 html.vx-mobile-bootstrap body #verixAsfNoticeOverlay .vx-final-curiosity-copy small{font-size:10px!important;line-height:1.38!important;}
 html.vx-mobile-bootstrap body #verixAsfNoticeOverlay .vx-final-scroll{background:#041521!important;}
 html.vx-mobile-bootstrap body #verixAsfNoticeOverlay .vx-final-continue{min-height:54px!important;font-size:16px!important;}
+
+/* VÉRIX — redesign da mensagem de entrada: paleta petróleo, marfim e âmbar */
+html body #verixAsfNoticeOverlay{background:rgba(4,13,20,.88)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important}
+html body #verixAsfNoticeOverlay .vx-final-window{
+ width:min(680px,95vw)!important;max-height:calc(100dvh - 24px)!important;
+ border:1px solid rgba(220,177,111,.42)!important;border-radius:26px!important;
+ background:#10232b!important;color:#f6f1e7!important;
+ box-shadow:0 28px 90px rgba(0,0,0,.62),0 0 0 1px rgba(255,255,255,.035)!important;
+}
+html body #verixAsfNoticeOverlay .vx-final-scroll{background:#10232b!important}
+html body #verixAsfNoticeOverlay .vx-final-hero{height:225px!important;min-height:225px!important;background:#10232b!important}
+html body #verixAsfNoticeOverlay .vx-final-photo{opacity:.68!important;object-position:center 42%!important;filter:saturate(.72)!important}
+html body #verixAsfNoticeOverlay .vx-final-photo-shade{background:linear-gradient(90deg,rgba(8,24,31,.94) 0%,rgba(8,24,31,.68) 58%,rgba(8,24,31,.2) 100%),linear-gradient(0deg,rgba(8,24,31,.9),transparent 65%)!important}
+html body #verixAsfNoticeOverlay .vx-final-vmark{color:#f0ad55!important;text-shadow:none!important}
+html body #verixAsfNoticeOverlay .vx-final-brand-sub{color:#f2e7d4!important}
+html body #verixAsfNoticeOverlay .vx-final-kicker{border-color:rgba(240,173,85,.65)!important;background:rgba(13,35,43,.75)!important;color:#ffe0ae!important}
+html body #verixAsfNoticeOverlay .vx-final-kicker i{background:#f0ad55!important;box-shadow:0 0 8px #f0ad55!important}
+html body #verixAsfNoticeOverlay .vx-final-hero-copy{left:28px!important;right:28px!important;bottom:22px!important;text-align:left!important}
+html body #verixAsfNoticeOverlay .vx-final-hero-copy h1{font-size:clamp(25px,4vw,36px)!important;line-height:1.08!important;letter-spacing:-1px!important}
+html body #verixAsfNoticeOverlay .vx-final-hero-copy h1 em{color:#f0ad55!important}
+html body #verixAsfNoticeOverlay .vx-final-hero-copy p{margin:9px 0 0!important;max-width:520px!important;color:#e5e9e7!important;font-size:13px!important}
+html body #verixAsfNoticeOverlay .vx-final-content{padding:16px 20px 14px!important;background:#10232b!important}
+html body #verixAsfNoticeOverlay .vx-final-milestone{
+ grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)!important;gap:14px!important;
+ margin:0 0 13px!important;padding:17px 18px!important;border:0!important;border-radius:19px!important;
+ background:#f3eee3!important;box-shadow:0 8px 22px rgba(0,0,0,.16)!important;color:#10232b!important;
+}
+html body #verixAsfNoticeOverlay .vx-final-chart-icon{display:none!important}
+html body #verixAsfNoticeOverlay .vx-final-count{padding:0!important;border:0!important}
+html body #verixAsfNoticeOverlay .vx-final-count strong{color:#102c36!important;font-size:clamp(35px,5vw,49px)!important;letter-spacing:-2px!important}
+html body #verixAsfNoticeOverlay .vx-final-count span{color:#45616a!important;font-size:10px!important;letter-spacing:1.2px!important}
+html body #verixAsfNoticeOverlay .vx-final-thanks{padding:0 0 0 15px!important;border-left:1px solid rgba(16,44,54,.2)!important;color:#34515b!important;text-align:left!important;font-size:12px!important;line-height:1.4!important}
+html body #verixAsfNoticeOverlay .vx-final-thanks strong{color:#102c36!important}
+html body #verixAsfNoticeOverlay .vx-final-curiosity{
+ grid-template-columns:112px minmax(0,1fr)!important;gap:17px!important;margin:0 0 14px!important;
+ padding:17px!important;border:0!important;border-radius:19px!important;
+ background:#e8a64d!important;box-shadow:0 8px 22px rgba(0,0,0,.15)!important;
+}
+html body #verixAsfNoticeOverlay .vx-final-curiosity-rate{
+ color:#132b33!important;font-size:37px!important;letter-spacing:-2px!important;
+}
+html body #verixAsfNoticeOverlay .vx-final-curiosity-copy{padding-left:16px!important;border-left:1px solid rgba(19,43,51,.24)!important}
+html body #verixAsfNoticeOverlay .vx-final-curiosity-copy>span{color:#29454d!important;font-size:9px!important;letter-spacing:1.1px!important}
+html body #verixAsfNoticeOverlay .vx-final-curiosity-copy p{color:#102b34!important;font-size:13px!important;line-height:1.45!important;font-weight:700!important}
+html body #verixAsfNoticeOverlay .vx-final-curiosity-copy strong{color:#102b34!important}
+html body #verixAsfNoticeOverlay .vx-final-curiosity-copy small{color:#29464d!important;font-size:10.5px!important;line-height:1.4!important}
+html body #verixAsfNoticeOverlay .vx-final-messages{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;margin:0 0 13px!important}
+html body #verixAsfNoticeOverlay .vx-final-messages article,
+html body #verixAsfNoticeOverlay .vx-final-messages article:first-child{
+ display:block!important;padding:13px 14px!important;border:1px solid rgba(226,236,230,.12)!important;
+ border-radius:15px!important;background:#1a343d!important;min-height:78px!important;
+}
+html body #verixAsfNoticeOverlay .vx-final-messages article+article{border-left:1px solid rgba(226,236,230,.12)!important}
+html body #verixAsfNoticeOverlay .vx-final-messages article>span{display:block!important;margin-bottom:6px!important;color:#f0ad55!important;font-size:9px!important;font-weight:900!important;letter-spacing:1px!important}
+html body #verixAsfNoticeOverlay .vx-final-messages p{color:#e8eeea!important;font-size:11.5px!important;line-height:1.42!important}
+html body #verixAsfNoticeOverlay .vx-final-origin{gap:12px!important;padding:12px 14px!important;border:1px solid rgba(240,173,85,.35)!important;border-radius:15px!important;background:rgba(240,173,85,.08)!important}
+html body #verixAsfNoticeOverlay .vx-final-code-icon{color:#f0ad55!important}
+html body #verixAsfNoticeOverlay .vx-final-origin p{color:#e8eeea!important;font-size:11.5px!important}
+html body #verixAsfNoticeOverlay .vx-final-origin strong{color:#f0ad55!important}
+html body #verixAsfNoticeOverlay .vx-final-footer{padding:0 20px 18px!important;background:#10232b!important}
+html body #verixAsfNoticeOverlay .vx-final-continue{
+ min-height:56px!important;border:0!important;border-radius:16px!important;
+ background:#f0ad55!important;color:#142a32!important;font-size:15px!important;font-weight:950!important;
+ letter-spacing:1.1px!important;box-shadow:0 8px 20px rgba(0,0,0,.2)!important;
+}
+html body #verixAsfNoticeOverlay .vx-final-continue span{font-size:23px!important}
+html body #verixAsfNoticeOverlay .vx-final-continue:focus-visible{outline:3px solid #fff0d6!important;outline-offset:3px!important}
+@media(max-width:600px){
+ html body #verixAsfNoticeOverlay.verix-asf-notice-overlay{padding:7px!important}
+ html body #verixAsfNoticeOverlay .vx-final-window{width:96vw!important;max-height:calc(100dvh - 14px)!important;border-radius:20px!important}
+ html body #verixAsfNoticeOverlay .vx-final-hero{height:174px!important;min-height:174px!important}
+ html body #verixAsfNoticeOverlay .vx-final-brand{top:12px!important;left:14px!important}
+ html body #verixAsfNoticeOverlay .vx-final-kicker{top:13px!important;right:11px!important}
+ html body #verixAsfNoticeOverlay .vx-final-hero-copy{left:15px!important;right:15px!important;bottom:13px!important}
+ html body #verixAsfNoticeOverlay .vx-final-hero-copy h1{font-size:24px!important}
+ html body #verixAsfNoticeOverlay .vx-final-hero-copy p{font-size:11.5px!important;line-height:1.35!important}
+ html body #verixAsfNoticeOverlay .vx-final-content{padding:11px 11px 10px!important}
+ html body #verixAsfNoticeOverlay .vx-final-milestone{grid-template-columns:1fr .85fr!important;gap:8px!important;padding:12px 13px!important;margin-bottom:10px!important}
+ html body #verixAsfNoticeOverlay .vx-final-count strong{font-size:34px!important}
+ html body #verixAsfNoticeOverlay .vx-final-count span{font-size:9px!important}
+ html body #verixAsfNoticeOverlay .vx-final-thanks{padding-left:10px!important;font-size:10.5px!important}
+ html body #verixAsfNoticeOverlay .vx-final-curiosity{grid-template-columns:76px minmax(0,1fr)!important;gap:10px!important;padding:12px!important;margin-bottom:10px!important}
+ html body #verixAsfNoticeOverlay .vx-final-curiosity-rate{font-size:29px!important;letter-spacing:-1.5px!important}
+ html body #verixAsfNoticeOverlay .vx-final-curiosity-copy{padding-left:10px!important}
+ html body #verixAsfNoticeOverlay .vx-final-curiosity-copy>span{font-size:8px!important}
+ html body #verixAsfNoticeOverlay .vx-final-curiosity-copy p{font-size:11px!important;line-height:1.36!important}
+ html body #verixAsfNoticeOverlay .vx-final-curiosity-copy small{font-size:9px!important;line-height:1.32!important}
+ html body #verixAsfNoticeOverlay .vx-final-messages{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;margin-bottom:10px!important}
+ html body #verixAsfNoticeOverlay .vx-final-messages article,
+ html body #verixAsfNoticeOverlay .vx-final-messages article:first-child{padding:10px!important;min-height:0!important}
+ html body #verixAsfNoticeOverlay .vx-final-messages article>span{font-size:8px!important;letter-spacing:.7px!important}
+ html body #verixAsfNoticeOverlay .vx-final-messages p{font-size:10px!important;line-height:1.35!important}
+ html body #verixAsfNoticeOverlay .vx-final-origin{padding:9px 10px!important;gap:8px!important}
+ html body #verixAsfNoticeOverlay .vx-final-code-icon{flex-basis:28px!important;width:28px!important;height:25px!important}
+ html body #verixAsfNoticeOverlay .vx-final-origin p{font-size:10px!important;line-height:1.35!important}
+ html body #verixAsfNoticeOverlay .vx-final-footer{padding:0 11px 11px!important}
+ html body #verixAsfNoticeOverlay .vx-final-continue{min-height:49px!important;font-size:13px!important}
+}
+@media(max-width:390px){
+ html body #verixAsfNoticeOverlay .vx-final-kicker{display:none!important}
+ html body #verixAsfNoticeOverlay .vx-final-hero{height:165px!important;min-height:165px!important}
+ html body #verixAsfNoticeOverlay .vx-final-curiosity{grid-template-columns:68px minmax(0,1fr)!important;gap:8px!important}
+ html body #verixAsfNoticeOverlay .vx-final-curiosity-rate{font-size:26px!important}
+}
+
 </style>
 
 <style id="verix-welcome-visual-refresh">
