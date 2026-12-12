@@ -495,8 +495,22 @@ html.vx-mobile-bootstrap body #verixAsfNoticeOverlay .verix-asf-notice-card{
     } catch (__) {}
   }
 
-  // Token adquirido sob pedido: apenas quando uma consulta ASF é iniciada.
-  // A renovação ocorre no próximo pedido após expiração ou num 401 de autenticação.
+  // Pre-acquire the short-lived token after browser rendering begins, so the
+  // first ASF lookup does not wait on the VÉRIX Gate round-trip. Do not warm
+  // synchronously in HTA/WinHTTP: that transport uses synchronous xhr.send().
+  if (typeof ActiveXObject === 'undefined') {
+    var warmGateToken = function() {
+      if (document.visibilityState === 'hidden') return;
+      try {
+        securityApi.getToken(false).catch(function(){});
+      } catch (_) {}
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', warmGateToken, { once: true });
+    } else {
+      setTimeout(warmGateToken, 0);
+    }
+  }
 })();
 </script><title>VÉRIX — Plataforma Digital 1.5</title>
 <meta name="description" content="VÉRIX — Plataforma Digital de apoio ao serviço operacional.">
@@ -1782,7 +1796,12 @@ function submitConjunto(event) {
     await reservarSlotFisicoASF(matDisplay);
     diag.asfQueueWaitMs = Math.max(0, agoraMsASFDiag() - queueStarted);
 
-    var requestBody = JSON.stringify(payload || {});
+    // Put the signed token in the existing text/plain JSON payload. This keeps
+    // authentication intact while avoiding a browser CORS preflight request.
+    var securedPayload = Object.assign({}, payload || {}, {
+      clientToken: securityTokenASF
+    });
+    var requestBody = JSON.stringify(securedPayload);
     var ultimaTentativa = null;
 
     for (var tentativaNo = 1; tentativaNo <= ASF_MAX_ATTEMPTS; tentativaNo++) {
@@ -1845,9 +1864,7 @@ function submitConjunto(event) {
               redirect: 'follow',
               headers: {
                 'Accept': 'application/json, text/plain, */*',
-                'Content-Type': 'text/plain;charset=UTF-8',
-                'X-Verix-Build-Id': window.VERIX_BUILD_ID || '1.5-sec-20261008-a',
-                'X-Verix-Client-Token': securityTokenASF
+                'Content-Type': 'text/plain;charset=UTF-8'
               },
               body: requestBody,
               signal: controller ? controller.signal : undefined
