@@ -1439,7 +1439,7 @@ function submitConjunto(event) {
 
   const ASF_PROXY_URL = 'https://onilkakbgpklxvxuxmks.supabase.co/functions/v1/asf-proxy-v1';
 
-  const ASF_TIMEOUT_MS = 11000; // Above the 8s relay limit, with time for the response to return to the client.
+  const ASF_TIMEOUT_MS = 15000; // Preserve original client timeout; optimize latency in the request path instead.
   const ASF_MAX_ATTEMPTS = 2; // Apenas permite renovar uma vez o token rejeitado pelo relay; sem repetir consultas ASF por falhas de transporte.
   const ASF_RETRY_DELAYS_MS = [300, 900];
   const ASF_RETRY_GRAPHQL_DELAYS_MS = [1500, 4000];
