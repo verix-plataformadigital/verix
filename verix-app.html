@@ -2190,7 +2190,7 @@ function submitConjunto(event) {
       var lastType = String(lastAttempt && lastAttempt.errorType || '');
       diag.asfErrorType = lastType === 'timeout'
         ? 'timeout'
-        : (lastType === 'network' ? 'network' : 'transport_failure');
+        : (lastType === 'network' ? 'network_error' : 'transport_failure');
       diag.asfMessage = diag.asfErrorType === 'timeout'
         ? 'A ligação ao relay VÉRIX excedeu o tempo de espera.'
         : 'Não foi possível estabelecer ligação ao relay VÉRIX a partir deste dispositivo.';
