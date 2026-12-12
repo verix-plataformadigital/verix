@@ -496,8 +496,8 @@ html.vx-mobile-bootstrap body #verixAsfNoticeOverlay .verix-asf-notice-card{
   }
 
   // Pre-acquire the short-lived token after browser rendering begins, so the
-  // first ASF lookup does not wait on the VÉRIX Gate round-trip. Do not warm synchronously inside HTA/WinHTTP.
-  // synchronously in HTA/WinHTTP: that transport uses synchronous xhr.send().
+  // first ASF lookup does not wait on the VÉRIX Gate round-trip. Skip HTA/WinHTTP,
+  // because its xhr.send() is synchronous and would block the UI during startup.
   if (typeof ActiveXObject === 'undefined') {
     var warmGateToken = function() {
       if (document.visibilityState === 'hidden') return;
