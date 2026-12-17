@@ -21382,5 +21382,27 @@ html.vx-mobile-bootstrap body #verixAsfNoticeOverlay .vx-final-continue{min-heig
 }
 </style>
 
+
+<style id="verix-livrete-fit-total">
+/* VÉRIX — mostrar mais conteúdo do livrete em ecrãs desktop de menor altura.
+   Mantém a escala horizontal aparente e amplia a área vertical visível do IMT. */
+@media (min-width:1201px) and (max-height:820px) {
+  html body .main .verix-livrete-panel {
+    overflow: hidden !important;
+  }
+  html body #reboqueFrame {
+    left: -27.7778% !important;
+    right: auto !important;
+    top: -122px !important;
+    bottom: auto !important;
+    width: 166.6667% !important;
+    height: calc(180% + 169.4444px) !important;
+    zoom: 0.72 !important;
+    transform: none !important;
+    transform-origin: top left !important;
+  }
+}
+</style>
+
 </body>
 </html>
