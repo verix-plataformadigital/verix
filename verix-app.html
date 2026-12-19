@@ -141,7 +141,7 @@ html.vx-mobile-bootstrap body #verixAsfNoticeOverlay .verix-asf-notice-card{
     var menu=document.getElementById('mainMenuScreen');
     if(menu)menu.classList.add('show');
     var notice=document.getElementById('verixAsfNoticeOverlay');
-    if(notice)notice.setAttribute('aria-hidden','false');
+    if(notice)notice.setAttribute('aria-hidden','true');
     if(document.body){
       document.body.classList.add('main-menu-active');
       document.body.classList.remove('fixed-workspace-active','consultation-screen-active','cinemometro-page-active','history-page-active');
@@ -19943,7 +19943,7 @@ html body .toast-notification {
      1) Splash visível ~1,2 s
      2) Fade do splash
      3) Menu principal VÉRIX (NUNCA a consulta)
-     4) Aviso inicial
+     4) Sem popup inicial
   */
   var SPLASH_MS = 1200;
   var FADE_MS = 250;
@@ -20016,7 +20016,7 @@ html body .toast-notification {
         /* Garante que o menu aparece antes do aviso. */
         requestAnimationFrame(function(){
           var o=document.getElementById('verixAsfNoticeOverlay');
-          if (o) o.setAttribute('aria-hidden','false');
+          if (o) o.setAttribute('aria-hidden','true');
           try { document.dispatchEvent(new CustomEvent('verix:boot-complete')); } catch(e) {}
         });
       });
@@ -21385,5 +21385,18 @@ html.vx-mobile-bootstrap body #verixAsfNoticeOverlay .vx-final-continue{min-heig
 
 
 
+
+<style id="verix-disable-initial-asf-popup">
+/* O aviso de abertura foi desativado: a aplicação entra diretamente no menu. */
+html body #verixAsfNoticeOverlay,
+html body #verixAsfNoticeOverlay[aria-hidden="false"],
+html.vx-mobile-bootstrap body #verixAsfNoticeOverlay,
+html.vx-mobile-bootstrap body #verixAsfNoticeOverlay[aria-hidden="false"]{
+  display:none!important;
+  visibility:hidden!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}
+</style>
 </body>
 </html>
