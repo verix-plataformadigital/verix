@@ -7108,61 +7108,7 @@ html body #asfRateWidget .asf-rate-sub[data-window-state="ready"]{
   <div class="ops-boot-bar"><i></i></div>
 </div>
 
-<div id="verixAsfNoticeOverlay" class="verix-asf-notice-overlay" aria-hidden="true">
-  <section class="verix-asf-notice-window vx-final-window" role="dialog" aria-modal="true" aria-labelledby="vxFinalTitle">
-    <div class="vx-final-scroll">
-      <div class="vx-final-hero">
-        <img class="vx-final-photo" src="https://images.pexels.com/photos/4394366/pexels-photo-4394366.jpeg?auto=compress&amp;dpr=1&amp;h=750&amp;w=1260" alt="Viatura policial vista de cima, com luzes azuis de emergência ligadas" loading="eager" fetchpriority="high">
-        <div class="vx-final-photo-shade"></div>
-        <div class="vx-final-brand">
-          <span class="vx-final-vmark" aria-hidden="true">V</span>
-          <span class="vx-final-brand-name">VÉRIX</span>
-          <span class="vx-final-brand-line"></span>
-          <span class="vx-final-brand-sub">APOIO À FISCALIZAÇÃO RODOVIÁRIA</span>
-        </div>
-        <span class="vx-final-kicker"><i></i> UMA CURIOSIDADE PARA O TERRENO</span>
-        <div class="vx-final-hero-copy">
-          <h1 id="vxFinalTitle">Uma ferramenta. <em>Mais clareza no terreno.</em></h1>
-          <p>Plataforma independente, com ferramentas de consulta e apoio à atividade operacional.</p>
-        </div>
-      </div>
-
-      <div class="vx-final-content">
-        <section class="vx-final-milestone" aria-label="Mais de 600 mil veículos pesquisados">
-          <div class="vx-final-count"><strong>600.000+</strong><span>VEÍCULOS PESQUISADOS</span></div>
-          <p class="vx-final-thanks">Obrigado pela confiança e utilização do VÉRIX.</p>
-        </section>
-
-        <section class="vx-final-curiosity" aria-label="Curiosidade: cerca de 5,5 por cento das consultas ASF não devolvem um registo de seguro obrigatório">
-          <div class="vx-final-curiosity-rate">5,5%</div>
-          <div class="vx-final-curiosity-copy">
-            <span>CURIOSIDADE OPERACIONAL</span>
-            <p>Em cerca de 1 em cada 18 consultas a veículos, a base de dados da ASF não devolve um registo de seguro obrigatório.</p>
-            <small>A ausência de resultado não confirma, por si só, a inexistência de seguro. Confirme sempre a situação através dos canais oficiais.</small>
-          </div>
-        </section>
-
-        <section class="vx-final-messages" aria-label="Informação sobre o VÉRIX">
-          <article>
-            <span>EVOLUÇÃO CONTÍNUA</span>
-            <p>O contributo dos utilizadores ajuda a orientar melhorias e novas funcionalidades. Partilhe sugestões e divulgue o VÉRIX junto de outros profissionais.</p>
-          </article>
-          <article>
-            <span>APOIO OPERACIONAL</span>
-            <p>Ferramenta independente de apoio operacional. Não substitui os sistemas, procedimentos ou fontes oficiais. Confirme sempre a informação junto das entidades competentes.</p>
-          </article>
-        </section>
-
-        <section class="vx-final-origin">
-          <p><strong>PROJETO INDEPENDENTE</strong> — Desenvolvido em tempo livre para criar ferramentas práticas de apoio aos profissionais no terreno.</p>
-        </section>
-      </div>
-    </div>
-    <footer class="vx-final-footer">
-      <button type="button" class="verix-asf-notice-continue vx-final-continue" aria-label="Continuar para a aplicação" onclick="fecharAvisoASFInicial()">ENTRAR NO VÉRIX <span aria-hidden="true">→</span></button>
-    </footer>
-  </section>
-</div>
+<!-- Popup inicial ASF removido permanentemente. -->
 <div class="cinematic-bg"></div>
 <div class="command"> <div class="brand"><div class="brand-notice" role="group" aria-label="VÉRIX - Apoio Operacional">
   <div class="brand-lockup-line"><span class="brand-lockup-logo">VÉRIX</span><span class="brand-lockup-separator">-</span><span class="brand-lockup-label">Apoio Operacional</span></div>
@@ -21397,6 +21343,11 @@ html.vx-mobile-bootstrap body #verixAsfNoticeOverlay[aria-hidden="false"]{
   opacity:0!important;
   pointer-events:none!important;
 }
+</style>
+
+<style id="verix-disable-initial-asf-popup">
+/* Bloqueio defensivo: o popup inicial não deve voltar a ser apresentado. */
+#verixAsfNoticeOverlay{display:none!important;visibility:hidden!important;pointer-events:none!important}
 </style>
 </body>
 </html>
