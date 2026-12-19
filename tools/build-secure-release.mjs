@@ -7,9 +7,14 @@ const ROOT = process.cwd();
 const OUTPUT_DIR = path.join(ROOT, "dist");
 
 const BUILD_ID = process.env.VERIX_BUILD_ID || `1.5-sec-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-a`;
+// Separate cache identity from the security build ID validated by the VÉRIX Gate.
+const CACHE_VERSION = process.env.VERIX_CACHE_VERSION || BUILD_ID;
 
 if (!/^1\.5-sec-(?:\d{8}-[a-z0-9-]{1,20}|\d{1,8}-[a-f0-9]{7,64})$/i.test(String(BUILD_ID))) {
   throw new Error("Invalid VERIX_BUILD_ID: " + BUILD_ID);
+}
+if (!/^[a-z0-9._-]{1,80}$/i.test(String(CACHE_VERSION))) {
+  throw new Error("Invalid VERIX_CACHE_VERSION: " + CACHE_VERSION);
 }
 
 const DOMAIN_LOCK = [
@@ -262,11 +267,11 @@ function writeSecureFile(relativeSource, relativeOutput) {
       '<script id="verix-mobile-finalize">',
       '(function(){',
       '  "use strict";',
+      // Remove the initial ASF notice on desktop and mobile before showing the UI.
+      '  var notice=document.getElementById("verixAsfNoticeOverlay");',
+      '  if(notice){notice.setAttribute("aria-hidden","true");notice.remove();}',
       '  if(!window.__VERIX_MOBILE_ROUTE)return;',
       '  var root=document.documentElement;',
-      // O aviso inicial ASF foi desativado: não o reativar no build mobile.
-      '  var notice=document.getElementById("verixAsfNoticeOverlay");',
-      '  if(notice)notice.setAttribute("aria-hidden","true");',
       '  root.classList.add("vx-mobile-ready");',
       '  try{document.dispatchEvent(new CustomEvent("verix:boot-complete"));}catch(e){}',
       '})();',
@@ -321,9 +326,9 @@ for (const f of ["index.html", "verix-mobile.html"]) {
     if (!template.includes("__VERIX_CACHE_VERSION__")) {
       throw new Error(`Missing __VERIX_CACHE_VERSION__ placeholder in ${f}`);
     }
-    const versioned = template.replaceAll("__VERIX_CACHE_VERSION__", BUILD_ID);
+    const versioned = template.replaceAll("__VERIX_CACHE_VERSION__", CACHE_VERSION);
     fs.writeFileSync(path.join(OUTPUT_DIR, f), versioned, "utf8");
-    results.push({ source: f, output: `dist/${f}`, note: "versioned bootstrap (" + BUILD_ID + ")" });
+    results.push({ source: f, output: `dist/${f}`, note: "versioned bootstrap (" + CACHE_VERSION + ")" });
   }
 }
 
