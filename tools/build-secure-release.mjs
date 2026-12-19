@@ -264,8 +264,9 @@ function writeSecureFile(relativeSource, relativeOutput) {
       '  "use strict";',
       '  if(!window.__VERIX_MOBILE_ROUTE)return;',
       '  var root=document.documentElement;',
+      // O aviso inicial ASF foi desativado: não o reativar no build mobile.
       '  var notice=document.getElementById("verixAsfNoticeOverlay");',
-      '  if(notice)notice.setAttribute("aria-hidden","false");',
+      '  if(notice)notice.setAttribute("aria-hidden","true");',
       '  root.classList.add("vx-mobile-ready");',
       '  try{document.dispatchEvent(new CustomEvent("verix:boot-complete"));}catch(e){}',
       '})();',
