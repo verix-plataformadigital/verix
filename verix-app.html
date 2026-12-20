@@ -1746,7 +1746,18 @@ function submitConjunto(event) {
     var diag = criarDiagASF(queryId, matDisplay);
     var securityTokenASF = null;
     try {
-      securityTokenASF = await window.VERIX_SECURITY.getToken(false);
+      var securityRuntime = null;
+      try {
+        securityRuntime = window && window.VERIX_SECURITY;
+      } catch (_) {}
+
+      if (!securityRuntime || typeof securityRuntime.getToken !== 'function') {
+        var runtimeError = new Error('VÉRIX security runtime is unavailable');
+        runtimeError.code = 'GATE_RUNTIME_MISSING';
+        throw runtimeError;
+      }
+
+      securityTokenASF = await securityRuntime.getToken(false);
     } catch (authError) {
       var authCode = String(authError && authError.code || 'GATE_UNKNOWN');
       var authStatus = authError && authError.status !== undefined && authError.status !== null
