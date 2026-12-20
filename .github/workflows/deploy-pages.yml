@@ -30,11 +30,34 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # One source of truth shared by preflight and the production build.
+      VERIX_BUILD_ID: "1.5-sec-20261202-a"
     permissions:
       contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify build authorization with the live VÉRIX Gate
+        env:
+          GATE_URL: https://onilkakbgpklxvxuxmks.supabase.co/functions/v1/verix-gate-v1
+        shell: bash
+        run: |
+          set -euo pipefail
+          payload="$(printf '{"build_id":"%s","installation_id":"github-pages-%s","session_id":"pages-preflight-%s","tab_id":"pages-job-%s"}'             "$VERIX_BUILD_ID" "$GITHUB_RUN_ID" "$GITHUB_RUN_ID" "$GITHUB_JOB")"
+          status="$(curl --connect-timeout 5 --max-time 10 --silent --show-error \
+            --output /dev/null --write-out '%{http_code}' \
+            --request POST "$GATE_URL" \
+            --header 'Origin: https://verix-plataformadigital.github.io' \
+            --header 'Content-Type: application/json' \
+            --header 'User-Agent: Mozilla/5.0 (compatible; VERIX-Pages-Preflight/1.0)' \
+            --data-binary "$payload")"
+          if [ "$status" != "200" ]; then
+            echo "Production Gate rejected BUILD_ID $VERIX_BUILD_ID (HTTP $status). Pages deployment stopped." >&2
+            exit 1
+          fi
+          echo "Production Gate authorization confirmed for $VERIX_BUILD_ID."
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -46,7 +69,6 @@ jobs:
 
       - name: Build secure release
         env:
-          VERIX_BUILD_ID: "1.5-sec-20261202-a" # Change only when issuing a new security release.
           VERIX_CACHE_VERSION: "1.5-cache-20261219-popup-fix" # Bypass previously cached application HTML.
         run: npm run build:secure
 
