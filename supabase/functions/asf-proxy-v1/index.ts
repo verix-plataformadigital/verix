@@ -69,33 +69,14 @@ type ProxyEndpoint = {
   transport: "http" | "https" | "socks5";
 };
 
-// Webshare plan capacity: up to 100 direct HTTP proxy endpoints.
-// 44 verified endpoints were supplied on 2026-12-02; additional endpoints can be added
-// to PROXY_URLS, provided the verified 44 remain present. Credentials stay in Supabase secrets.
+// Current Webshare inventory supplied on 2026-12-20: 26 endpoints.
+// Credentials remain in Supabase secrets and are never stored in source control.
 const DEFAULT_PROXY_ENDPOINTS = [
   "http://104.143.245.248:6488",
-  "http://146.103.3.151:7204",
-  "http://194.116.250.141:6599",
   "http://92.113.237.228:7312",
-  "http://89.43.34.121:6138",
-  "http://92.112.85.143:5878",
-  "http://92.112.91.155:6390",
-  "http://138.128.148.222:6782",
-  "http://140.99.199.114:6492",
-  "http://45.43.83.222:6505",
   "http://64.137.77.138:5573",
-  "http://64.137.95.94:6577",
-  "http://104.239.17.150:6216",
-  "http://104.253.219.53:6462",
-  "http://45.141.81.3:6063",
-  "http://104.239.22.78:6456",
   "http://92.113.232.20:7604",
-  "http://145.223.41.159:6430",
-  "http://82.29.210.188:8031",
   "http://64.137.73.182:5270",
-  "http://64.137.93.179:6636",
-  "http://45.38.122.39:6947",
-  "http://45.141.80.149:5875",
   "http://45.43.191.124:6085",
   "http://45.93.45.206:6391",
   "http://45.95.13.58:5743",
