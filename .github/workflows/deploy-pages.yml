@@ -18,6 +18,8 @@ on:
       - "tools/build-secure-release.mjs"
       - "package.json"
       - "package-lock.json"
+      # Validate changes to this deployment workflow itself as well.
+      - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -45,7 +47,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          payload="$(printf '{"build_id":"%s","installation_id":"github-pages-%s","session_id":"pages-preflight-%s","tab_id":"pages-job-%s"}'             "$VERIX_BUILD_ID" "$GITHUB_RUN_ID" "$GITHUB_RUN_ID" "$GITHUB_JOB")"
+          payload="$(printf '{"build_id":"%s","installation_id":"github-pages-%s","session_id":"pages-preflight-%s","tab_id":"pages-job-%s"}' \
+            "$VERIX_BUILD_ID" "$GITHUB_RUN_ID" "$GITHUB_RUN_ID" "$GITHUB_JOB")"
           status="$(curl --connect-timeout 5 --max-time 10 --silent --show-error \
             --output /dev/null --write-out '%{http_code}' \
             --request POST "$GATE_URL" \
