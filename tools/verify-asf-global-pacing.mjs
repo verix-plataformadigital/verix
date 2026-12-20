@@ -19,4 +19,22 @@ assert.doesNotMatch(app, /if \(type === 'asf_pacing_queue_busy'\) return true/);
 assert.match(cleanup, /DROP FUNCTION IF EXISTS public\.verix_asf_reserve_slot\(integer, integer\)/);
 assert.match(cleanup, /DROP TABLE IF EXISTS public\.verix_asf_pacing_state/);
 
-console.log('ASF no-queue contract passed.');
+// Keep the deployed Webshare pool explicit and free of duplicate endpoints.
+const endpointBlock = proxy.match(/const DEFAULT_PROXY_ENDPOINTS = \\[([\\s\\S]*?)\\] as const;/)?.[1];
+assert.ok(endpointBlock, 'ASF proxy endpoint list must exist');
+const endpoints = [...endpointBlock.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+assert.equal(endpoints.length, 26, 'ASF proxy pool must match the current 26-endpoint inventory');
+assert.equal(new Set(endpoints).size, endpoints.length, 'ASF proxy endpoints must be unique');
+for (const endpoint of endpoints) {
+  const parsed = new URL(endpoint);
+  assert.ok(['http:', 'https:'].includes(parsed.protocol), `Unsupported proxy protocol: ${parsed.protocol}`);
+  assert.ok(parsed.hostname && parsed.port, 'Every proxy endpoint must include a host and port');
+}
+
+// The Deno client must be released after each request; an isolate-level client
+// cache showed no reuse in production and would retain unused connection resources.
+assert.match(proxy, /upstreamClient = Deno\\.createHttpClient\\(/);
+assert.match(proxy, /upstreamClient\\?\\.close\\(\\);/);
+assert.doesNotMatch(proxy, /proxyHttpClientCache|getProxyHttpClient|upstreamClientCacheHit/);
+
+console.log('ASF no-queue and proxy-pool contract passed.');
