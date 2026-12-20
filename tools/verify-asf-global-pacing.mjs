@@ -27,7 +27,7 @@ assert.equal(endpoints.length, 26, 'ASF proxy pool must match the current 26-end
 assert.equal(new Set(endpoints).size, endpoints.length, 'ASF proxy endpoints must be unique');
 for (const endpoint of endpoints) {
   const parsed = new URL(endpoint);
-  assert.ok(['http:', 'https:'].includes(parsed.protocol), \`Unsupported proxy protocol: \${parsed.protocol}\`);
+  assert.ok(['http:', 'https:'].includes(parsed.protocol), 'Unsupported proxy protocol: ' + parsed.protocol);
   assert.ok(parsed.hostname && parsed.port, 'Every proxy endpoint must include a host and port');
 }
 
