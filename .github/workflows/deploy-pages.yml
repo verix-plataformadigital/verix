@@ -88,10 +88,26 @@ jobs:
             echo "Source-map directive found in dist"
             exit 1
           fi
-          grep -q "verix-gate-v1" dist/verix-app.html
-          grep -q "X-Verix-Build-Id" dist/verix-app.html
-          grep -q "clientToken" dist/verix-app.html
-          grep -q "verix-telemetry-v2" dist/verix-app.html
+          # Obfuscation may encode arbitrary string literals, so validate
+          # integration markers in source and stable script IDs in the bundle.
+          for marker in "verix-gate-v1" "X-Verix-Build-Id" "clientToken" "verix-telemetry-v2"; do
+            if ! grep -Fq "$marker" verix-app.html; then
+              echo "Required integration marker missing from verix-app.html: $marker" >&2
+              exit 1
+            fi
+          done
+          grep -Fq 'id="verix-security-runtime"' dist/verix-app.html || {
+            echo "Compiled security runtime marker is missing" >&2
+            exit 1
+          }
+          grep -Fq 'id="verix-telemetry-v2"' dist/verix-app.html || {
+            echo "Compiled telemetry runtime marker is missing" >&2
+            exit 1
+          }
+          grep -Fq "$VERIX_BUILD_ID" dist/verix-app.html || {
+            echo "Compiled application does not contain the authorized build ID" >&2
+            exit 1
+          }
           test -s dist/admin/index.html
           test -s dist/admin/manifest.webmanifest
           test -s dist/admin/sw.js
