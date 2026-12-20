@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       build_id:
-        description: "Optional custom BUILD_ID (leave empty for auto)"
+        description: "Optional custom BUILD_ID (must already be enabled in the VÉRIX build registry)"
         required: false
         default: ""
 
@@ -26,9 +26,36 @@ jobs:
       - name: Install dependencies
         run: npm install --no-fund --no-audit
 
+      # A blank input now uses the currently registered Pages release ID.
+      # Custom IDs are checked against the live Gate before any artifact is built.
+      - name: Verify build authorization
+        env:
+          BUILD_ID: ${{ inputs.build_id || '1.5-sec-20261202-a' }}
+          GATE_URL: https://onilkakbgpklxvxuxmks.supabase.co/functions/v1/verix-gate-v1
+        shell: bash
+        run: |
+          set -euo pipefail
+          payload="$(node -e 'process.stdout.write(JSON.stringify({
+            build_id: process.env.BUILD_ID,
+            installation_id: "github-actions-" + process.env.GITHUB_RUN_ID,
+            session_id: "release-preflight-" + process.env.GITHUB_RUN_ID,
+            tab_id: "release-job-" + process.env.GITHUB_JOB
+          }))')"
+          status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --request POST "$GATE_URL" \
+            --header 'Origin: https://verix-plataformadigital.github.io' \
+            --header 'Content-Type: application/json' \
+            --header 'User-Agent: Mozilla/5.0 (compatible; VERIX-Release-Preflight/1.0)' \
+            --data-binary "$payload")"
+          if [ "$status" != "200" ]; then
+            echo "Build ID is not authorized by the live VÉRIX Gate (HTTP $status). Register/enable this exact build ID before creating a release." >&2
+            exit 1
+          fi
+          echo "Build authorization confirmed."
+
       - name: Build secure release
         env:
-          VERIX_BUILD_ID: ${{ inputs.build_id }}
+          VERIX_BUILD_ID: ${{ inputs.build_id || '1.5-sec-20261202-a' }}
         run: npm run build:secure
 
       - name: Upload dist artifact
