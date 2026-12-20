@@ -266,6 +266,19 @@ function cleanMetadata(value: unknown): Record<string, unknown> {
       asfMethod: cleanText(a.asfMethod, 20),
       asfTransport: cleanText(a.asfTransport, 40),
       asfErrorType: cleanText(a.asfErrorType, 60),
+      // Apenas metadados técnicos minimizados: nunca guardar token, corpo ou matrícula.
+      asfAuthErrorCode: cleanText(a.asfAuthErrorCode, 40),
+      asfAuthHttpStatus: finiteNumber(a.asfAuthHttpStatus),
+      asfAuthOnline: typeof a.asfAuthOnline === "boolean" ? a.asfAuthOnline : null,
+      asfAuthAttempts: Array.isArray(a.asfAuthAttempts)
+        ? a.asfAuthAttempts.slice(-4).map((t: any) => ({
+            attempt: finiteNumber(t?.attempt),
+            transport: cleanText(t?.transport, 30),
+            status: finiteNumber(t?.status),
+            durationMs: finiteNumber(t?.durationMs),
+            errorType: cleanText(t?.errorType, 60)
+          }))
+        : [],
       asfMessage: cleanText(a.asfMessage, 500),
       asfResponseBytes: finiteNumber(a.asfResponseBytes),
       asfRelayLatencyMs: finiteNumber(a.asfRelayLatencyMs),
@@ -330,6 +343,55 @@ function cleanMetadata(value: unknown): Record<string, unknown> {
     out.asfDiagnostic = diag;
   }
   return out;
+}
+
+function buildSafeErrorDiagnostic(metadata: Record<string, unknown>, buildId: string): Record<string, unknown> {
+  const a = metadata.asfDiagnostic && typeof metadata.asfDiagnostic === "object"
+    ? metadata.asfDiagnostic as Record<string, any>
+    : {};
+  const c = metadata.client && typeof metadata.client === "object"
+    ? metadata.client as Record<string, any>
+    : {};
+  const cleanAttempts = (Array.isArray(a.asfAttempts) ? a.asfAttempts : []).slice(-4).map((t: any) => ({
+    method: cleanText(t?.method, 20),
+    transport: cleanText(t?.transport, 40),
+    status: finiteNumber(t?.status),
+    duration_ms: finiteNumber(t?.durationMs),
+    error_type: cleanText(t?.errorType, 60),
+    response_hash: cleanText(t?.responseHash, 20),
+    response_content_type: cleanText(t?.responseContentType, 100)
+  }));
+  const cleanAuthAttempts = (Array.isArray(a.asfAuthAttempts) ? a.asfAuthAttempts : []).slice(-3).map((t: any) => ({
+    attempt: finiteNumber(t?.attempt),
+    transport: cleanText(t?.transport, 30),
+    status: finiteNumber(t?.status),
+    duration_ms: finiteNumber(t?.durationMs),
+    error_type: cleanText(t?.errorType, 60)
+  }));
+  return {
+    build_id: cleanText(buildId, 60),
+    error_type: cleanText(a.asfErrorType, 60),
+    auth_error_code: cleanText(a.asfAuthErrorCode, 40),
+    auth_http_status: finiteNumber(a.asfAuthHttpStatus),
+    auth_online: typeof a.asfAuthOnline === "boolean" ? a.asfAuthOnline : null,
+    auth_attempts: cleanAuthAttempts,
+    http_status: finiteNumber(a.asfHttpStatus),
+    transport: cleanText(a.asfTransport, 50),
+    method: cleanText(a.asfMethod, 20),
+    duration_ms: finiteNumber(a.asfDurationMs),
+    total_ms: finiteNumber(a.asfTotalMs),
+    queue_wait_ms: finiteNumber(a.asfQueueWaitMs),
+    attempts: cleanAttempts,
+    response_hash: cleanText(a.asfResponseHash, 20),
+    response_content_type: cleanText(a.asfResponseContentType, 100),
+    parse_path: cleanText(a.asfParsePath, 120),
+    browser: cleanText(c.browser, 30),
+    platform: cleanText(c.osPlatform, 30),
+    connection_type: cleanText(c.connectionType, 20),
+    effective_type: cleanText(c.effectiveType, 12),
+    rtt_ms: finiteNumber(c.rttMs),
+    downlink_mbps: finiteNumber(c.downlinkMbps)
+  };
 }
 
 function clientIp(req: Request): string {
@@ -611,7 +673,10 @@ Deno.serve(async (req: Request) => {
         event,
         occurred_at: occurredAt,
         ...(event === "vehicle_insurance_error"
-          ? { error_type: normalizeErrorCategory(metadata) }
+          ? {
+              error_type: normalizeErrorCategory(metadata),
+              diagnostic: buildSafeErrorDiagnostic(metadata, buildId)
+            }
           : {})
       });
     }
