@@ -93,7 +93,8 @@ assert.match(categoryGrantMigration, /GRANT SELECT, INSERT, UPDATE ON TABLE publ
 
 const app = fs.readFileSync("verix-app.html", "utf8");
 assert.doesNotMatch(app, /VERIX_SECURITY_WARMUP|scheduleTokenRenewal|refreshTokenWhenAvailable|scheduleTokenRenewalRetry|refreshTokenAhead|securityRenewalTimer/);
-assert.match(app, /window\.VERIX_SECURITY\.getToken\(false\)/, "ASF requests must acquire the token on demand");
+assert.match(app, /if\s*\(!securityRuntime\s*\|\|\s*typeof securityRuntime\.getToken !== 'function'\)/, "ASF requests must fail explicitly when the security runtime is unavailable");
+assert.match(app, /securityTokenASF\s*=\s*await securityRuntime\.getToken\(false\)/, "ASF requests must acquire the token on demand through the validated runtime");
 assert.match(app, /window\.VERIX_SECURITY\.getToken\(true\)/, "401 handling must retain the forced token refresh");
 const telemetryStart = app.indexOf("function parseReceipt(text)");
 const telemetryEnd = app.indexOf("function rateLimited", telemetryStart);
