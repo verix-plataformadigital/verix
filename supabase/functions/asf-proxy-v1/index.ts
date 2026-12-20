@@ -350,7 +350,6 @@ Deno.serve(async (req: Request) => {
       upstreamClient = Deno.createHttpClient({
         proxy: {
           url: selectedProxy.url,
-          transport: selectedProxy.transport,
           ...(PROXY_USERNAME && PROXY_PASSWORD
             ? { basicAuth: { username: PROXY_USERNAME, password: PROXY_PASSWORD } }
             : {})
