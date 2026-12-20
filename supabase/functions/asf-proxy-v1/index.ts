@@ -45,7 +45,7 @@ type ProxyEndpoint = {
 };
 
 // Current Webshare inventory supplied on 2026-12-20: 26 endpoints.
-// Credentials remain in Supabase secrets and are never stored in source control.
+// Proxy credentials are read from Supabase secrets and are never stored in source control.
 const DEFAULT_PROXY_ENDPOINTS = [
   "http://104.143.245.248:6488",
   "http://92.113.237.228:7312",
@@ -75,10 +75,8 @@ const DEFAULT_PROXY_ENDPOINTS = [
   "http://181.214.37.145:6830"
 ] as const;
 
-// Rollback control: use the last confirmed working 44-endpoint pool.
-// The newer PROXY_URLS pool was returning "proxy authentication required"
-// on every tested endpoint, so it remains disabled until its credentials
-// have been independently validated.
+// Use the reviewed 26-endpoint Webshare inventory supplied on 2026-12-20.
+// Authentication continues to use the existing Supabase secrets.
 const PROXY_POOL_SOURCE = "webshare_default";
 
 function getProxyPool(): ProxyEndpoint[] {
@@ -342,10 +340,11 @@ Deno.serve(async (req: Request) => {
     const started = Date.now();
 
     let upstreamClient: Deno.HttpClient | undefined;
+    let transportPhase = "proxy_client_setup";
+    let upstreamStatus: number | null = null;
     try {
-      // A fresh client is used for one request and closed in finally.
-      // Production logs showed 0 cache hits across 8,895 proxy operations,
-      // so retaining one client per endpoint provided no observed reuse.
+      // The client is scoped to this request and closed in finally.
+      // Production logs showed 0 cache hits across 8,895 proxy operations.
       upstreamClient = Deno.createHttpClient({
         proxy: {
           url: selectedProxy.url,
@@ -357,6 +356,9 @@ Deno.serve(async (req: Request) => {
         poolMaxIdlePerHost: 1
       });
 
+      // Split proxy setup, upstream headers and body reading for diagnosis.
+      // Never log plate, request URL, client token, or response content.
+      transportPhase = "upstream_waiting_headers";
       const upstream = await fetch(url, {
         client: upstreamClient,
         method: "POST",
@@ -370,7 +372,10 @@ Deno.serve(async (req: Request) => {
         signal: controller.signal
       });
 
+      upstreamStatus = upstream.status;
+      transportPhase = "upstream_reading_body";
       const text = await upstream.text();
+      transportPhase = "response_processing";
       const elapsedMs = Date.now() - started;
       const upstreamContentType = upstream.headers.get("content-type") || "";
 
@@ -380,8 +385,9 @@ Deno.serve(async (req: Request) => {
         proxyPoolSize: proxyPool.length,
         proxyIndex: proxyIndex + 1,
         proxyHost: selectedProxy.host,
-        upstreamStatus: upstream.status,
+        upstreamStatus,
         elapsedMs,
+        transportPhase
       }));
 
       // Diagnostics deliberately exclude the plate, raw body, and insurer/policy fields.
@@ -520,6 +526,8 @@ Deno.serve(async (req: Request) => {
         errorMessage,
         causeName,
         causeMessage,
+        transportPhase,
+        upstreamStatus,
         category: proxyRejected ? "proxy_rejected_or_replaced" : (aborted ? "upstream_timeout" : "upstream_network")
       }));
       return json({
@@ -530,7 +538,7 @@ Deno.serve(async (req: Request) => {
           : (aborted ? "ASF upstream timeout" : "ASF upstream network error")
       }, aborted ? 504 : 502, req);
     } finally {
-      // Release the proxy connection resources after the response body is consumed.
+      // Release the per-request proxy client and its connections.
       upstreamClient?.close();
       clearTimeout(timeout);
     }
