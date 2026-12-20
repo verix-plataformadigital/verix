@@ -107,10 +107,18 @@ jobs:
             exit 1
           fi
 
-      - name: Verify required security markers
+      - name: Verify security source markers and preserved runtime blocks
         shell: bash
         run: |
+          # These two HTTP header names are inside regular application scripts.
+          # The secure build intentionally transforms string literals, so verify
+          # their source contract before obfuscation rather than requiring plaintext
+          # copies in the compiled JavaScript.
+          grep -q "X-Verix-Build-Id" verix-app.html
+          grep -q "X-Verix-Client-Token" verix-app.html
+
+          # The security and telemetry runtime blocks are deliberately excluded
+          # from JavaScript obfuscation and must remain in the published HTML.
+          grep -q 'id="verix-security-runtime"' dist/verix-app.html
           grep -q "verix-gate-v1" dist/verix-app.html
-          grep -q "X-Verix-Build-Id" dist/verix-app.html
-          grep -q "X-Verix-Client-Token" dist/verix-app.html
-          grep -q "verix-telemetry-v2" dist/verix-app.html
+          grep -q 'id="verix-telemetry-v2"' dist/verix-app.html
