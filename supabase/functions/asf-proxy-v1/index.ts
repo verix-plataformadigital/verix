@@ -37,31 +37,6 @@ const MAX_PROXY_ENDPOINTS = 100;
 // Per-isolate round-robin. Each Edge isolate keeps its own cursor.
 let proxyCursor = Math.floor(Math.random() * 1_000_000);
 
-const proxyHttpClientCache = new Map<string, Deno.HttpClient>();
-
-function getProxyHttpClient(proxy: ProxyEndpoint): { client: Deno.HttpClient; cacheHit: boolean } {
-  const cacheKey = proxy.transport + "://" + proxy.host + ":" + proxy.port;
-  const cached = proxyHttpClientCache.get(cacheKey);
-  if (cached) return { client: cached, cacheHit: true };
-
-  // Keep one reusable HTTP client per verified proxy endpoint in this Edge isolate.
-  // This preserves the round-robin IP selection while allowing Deno's connection
-  // pool to reuse an idle tunnel for bursts that return to the same proxy.
-  const client = Deno.createHttpClient({
-    proxy: {
-      url: proxy.url,
-      transport: proxy.transport,
-      ...(PROXY_USERNAME && PROXY_PASSWORD
-        ? { basicAuth: { username: PROXY_USERNAME, password: PROXY_PASSWORD } }
-        : {})
-    },
-    poolMaxIdlePerHost: 1
-  });
-  proxyHttpClientCache.set(cacheKey, client);
-  return { client, cacheHit: false };
-}
-
-
 type ProxyEndpoint = {
   url: string;
   host: string;
@@ -367,11 +342,20 @@ Deno.serve(async (req: Request) => {
     const started = Date.now();
 
     let upstreamClient: Deno.HttpClient | undefined;
-    let upstreamClientCacheHit = false;
     try {
-      const proxyClient = getProxyHttpClient(selectedProxy);
-      upstreamClient = proxyClient.client;
-      upstreamClientCacheHit = proxyClient.cacheHit;
+      // A fresh client is used for one request and closed in finally.
+      // Production logs showed 0 cache hits across 8,895 proxy operations,
+      // so retaining one client per endpoint provided no observed reuse.
+      upstreamClient = Deno.createHttpClient({
+        proxy: {
+          url: selectedProxy.url,
+          transport: selectedProxy.transport,
+          ...(PROXY_USERNAME && PROXY_PASSWORD
+            ? { basicAuth: { username: PROXY_USERNAME, password: PROXY_PASSWORD } }
+            : {})
+        },
+        poolMaxIdlePerHost: 1
+      });
 
       const upstream = await fetch(url, {
         client: upstreamClient,
@@ -398,7 +382,6 @@ Deno.serve(async (req: Request) => {
         proxyHost: selectedProxy.host,
         upstreamStatus: upstream.status,
         elapsedMs,
-        upstreamClientCacheHit
       }));
 
       // Diagnostics deliberately exclude the plate, raw body, and insurer/policy fields.
@@ -533,7 +516,6 @@ Deno.serve(async (req: Request) => {
         proxyHost: selectedProxy.host,
         proxyPort: selectedProxy.port,
         elapsedMs: Date.now() - started,
-        upstreamClientCacheHit,
         errorName,
         errorMessage,
         causeName,
@@ -548,8 +530,8 @@ Deno.serve(async (req: Request) => {
           : (aborted ? "ASF upstream timeout" : "ASF upstream network error")
       }, aborted ? 504 : 502, req);
     } finally {
-      // Client remains cached for this isolate so the same selected proxy can
-      // reuse Deno's keep-alive connection pool on later round-robin turns.
+      // Release the proxy connection resources after the response body is consumed.
+      upstreamClient?.close();
       clearTimeout(timeout);
     }
   } catch (error) {
