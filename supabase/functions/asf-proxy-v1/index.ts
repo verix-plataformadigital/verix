@@ -10,6 +10,9 @@ function corsHeaders(req: Request) {
     "Access-Control-Allow-Origin": opaqueLocal ? "*" : (ALLOWED_ORIGINS.has(origin) ? origin : ""),
     "Access-Control-Allow-Headers": "content-type,x-verix-build-id,x-verix-client-token",
     "Access-Control-Allow-Methods": "POST,OPTIONS",
+    // Cache browser preflight approvals for legacy clients that still send
+    // custom authentication headers. New fetch clients no longer need preflight.
+    "Access-Control-Max-Age": "600",
     "Access-Control-Expose-Headers": "X-Verix-ASF-Relay, X-Verix-ASF-Latency-Ms, X-Verix-ASF-Body-Kind, X-Verix-ASF-GraphQL-Errors, X-Verix-ASF-Data-Present, X-Verix-ASF-Nodes-Count, X-Verix-ASF-Route, X-Verix-ASF-Proxy-Index, X-Verix-ASF-Proxy-Count, Retry-After",
     "Cache-Control": "no-store, max-age=0",
     "Vary": "Origin",
@@ -25,7 +28,7 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const ASF_ORIGIN = "https://ext01.asf.com.pt";
 const ASF_PATH = "/api/src/";
 const MAX_BODY_BYTES = 16 * 1024;
-const UPSTREAM_TIMEOUT_MS = 8000;
+const UPSTREAM_TIMEOUT_MS = 10000; // Preserve the original upstream timeout; optimize normal request latency instead.
 
 const PROXY_USERNAME = Deno.env.get("PROXY_USERNAME") || "";
 const PROXY_PASSWORD = Deno.env.get("PROXY_PASSWORD") || "";
@@ -33,6 +36,31 @@ const MAX_PROXY_ENDPOINTS = 100;
 
 // Per-isolate round-robin. Each Edge isolate keeps its own cursor.
 let proxyCursor = Math.floor(Math.random() * 1_000_000);
+
+const proxyHttpClientCache = new Map<string, Deno.HttpClient>();
+
+function getProxyHttpClient(proxy: ProxyEndpoint): { client: Deno.HttpClient; cacheHit: boolean } {
+  const cacheKey = proxy.transport + "://" + proxy.host + ":" + proxy.port;
+  const cached = proxyHttpClientCache.get(cacheKey);
+  if (cached) return { client: cached, cacheHit: true };
+
+  // Keep one reusable HTTP client per verified proxy endpoint in this Edge isolate.
+  // This preserves the round-robin IP selection while allowing Deno's connection
+  // pool to reuse an idle tunnel for bursts that return to the same proxy.
+  const client = Deno.createHttpClient({
+    proxy: {
+      url: proxy.url,
+      transport: proxy.transport,
+      ...(PROXY_USERNAME && PROXY_PASSWORD
+        ? { basicAuth: { username: PROXY_USERNAME, password: PROXY_PASSWORD } }
+        : {})
+    },
+    poolMaxIdlePerHost: 1
+  });
+  proxyHttpClientCache.set(cacheKey, client);
+  return { client, cacheHit: false };
+}
+
 
 type ProxyEndpoint = {
   url: string;
@@ -91,50 +119,17 @@ const DEFAULT_PROXY_ENDPOINTS = [
   "http://181.214.37.145:6830"
 ] as const;
 
-const PROXY_URLS_CONFIG = Deno.env.get("PROXY_URLS") || "";
-const CONFIGURED_PROXY_ENTRIES = PROXY_URLS_CONFIG.trim()
-  ? PROXY_URLS_CONFIG.split(/[\n,;]+/).map(value => value.trim()).filter(Boolean)
-  : [];
-
-// The current 44-endpoint Webshare list is the minimum trusted set. An environment
-// pool may extend it up to 100 endpoints, but must contain every verified endpoint.
-function canonicalProxySet(entries: string[]): string[] {
-  try {
-    return entries.map(entry => {
-      const parsed = new URL(entry);
-      if (!["http:", "https:", "socks5:"].includes(parsed.protocol) ||
-          !parsed.hostname ||
-          parsed.username || parsed.password ||
-          parsed.search || parsed.hash ||
-          (parsed.pathname !== "/" && parsed.pathname !== "")) {
-        return "";
-      }
-      return parsed.hostname.toLowerCase() + ":" +
-        (parsed.port || (parsed.protocol === "https:" ? "443" : "80"));
-    }).sort();
-  } catch (_) {
-    return [];
-  }
-}
-
-const VERIFIED_PROXY_SET = canonicalProxySet([...DEFAULT_PROXY_ENDPOINTS]);
-const CONFIGURED_PROXY_SET = canonicalProxySet(CONFIGURED_PROXY_ENTRIES);
-const USE_CONFIGURED_PROXY_POOL =
-  CONFIGURED_PROXY_SET.length >= VERIFIED_PROXY_SET.length &&
-  CONFIGURED_PROXY_SET.length <= MAX_PROXY_ENDPOINTS &&
-  new Set(CONFIGURED_PROXY_SET).size === CONFIGURED_PROXY_SET.length &&
-  VERIFIED_PROXY_SET.every(value => CONFIGURED_PROXY_SET.includes(value));
-const PROXY_POOL_SOURCE = USE_CONFIGURED_PROXY_POOL
-  ? "environment_verified"
-  : "webshare_verified_list";
+// Rollback control: use the last confirmed working 44-endpoint pool.
+// The newer PROXY_URLS pool was returning "proxy authentication required"
+// on every tested endpoint, so it remains disabled until its credentials
+// have been independently validated.
+const PROXY_POOL_SOURCE = "webshare_default";
 
 function getProxyPool(): ProxyEndpoint[] {
-  const entries = USE_CONFIGURED_PROXY_POOL
-    ? CONFIGURED_PROXY_ENTRIES
-    : [...DEFAULT_PROXY_ENDPOINTS];
+  const entries = [...DEFAULT_PROXY_ENDPOINTS];
 
-  if (entries.length < VERIFIED_PROXY_SET.length || entries.length > MAX_PROXY_ENDPOINTS) {
-    throw new Error("proxy_pool_not_configured");
+  if (entries.length < 1 || entries.length > MAX_PROXY_ENDPOINTS) {
+    throw new Error("proxy_pool_invalid_size");
   }
   if (Boolean(PROXY_USERNAME) !== Boolean(PROXY_PASSWORD)) {
     throw new Error("proxy_credentials_incomplete");
@@ -164,7 +159,6 @@ function getProxyPool(): ProxyEndpoint[] {
   }
   return parsedPool;
 }
-
 function nextProxyIndex(poolSize: number): number {
   const index = proxyCursor % poolSize;
   proxyCursor = (proxyCursor + 1) % poolSize;
@@ -322,19 +316,29 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const buildId = cleanText(req.headers.get("x-verix-build-id"), 80);
+    // Check the known body size before parsing or authenticating the request.
+    const contentLength = Number(req.headers.get("content-length") || 0);
+    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+      return json({ ok: false, error: "payload_too_large" }, 413, req);
+    }
+
+    // New browser clients send the signed token and build ID in the simple
+    // text/plain JSON body to avoid a CORS preflight round-trip. Keep header
+    // fallback for already-installed/older clients during rollout.
+    const body = await req.json().catch(() => null);
+    const buildId = cleanText(
+      req.headers.get("x-verix-build-id") || body?.buildId,
+      80
+    );
     if (!/^1\.5-sec-(?:\d{8}-[a-z0-9-]{1,20}|[0-9]{1,8}-[a-f0-9]{7,64})$/i.test(buildId)) {
       return json({ ok: false, error: "invalid_build" }, 403, req);
     }
 
-    const token = cleanText(req.headers.get("x-verix-client-token"), 4096);
-    let bodyPreview: any = null;
-    try {
-      const raw = await req.clone().text();
-      bodyPreview = raw ? JSON.parse(raw) : null;
-    } catch (_) {}
-
-    const installationId = cleanText(bodyPreview?.installationId, 120);
+    const token = cleanText(
+      req.headers.get("x-verix-client-token") || body?.clientToken,
+      4096
+    );
+    const installationId = cleanText(body?.installationId, 120);
     if (!installationId || !(await verifyClientToken(
       token,
       buildId,
@@ -344,12 +348,6 @@ Deno.serve(async (req: Request) => {
       return json({ ok: false, error: "client_not_authorized" }, 401, req);
     }
 
-    const contentLength = Number(req.headers.get("content-length") || 0);
-    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
-      return json({ ok: false, error: "payload_too_large" }, 413, req);
-    }
-
-    const body = await req.json().catch(() => null);
     const plate = normalizePlate(body?.matricula);
     const date = validDate(body?.date);
 
@@ -388,16 +386,11 @@ Deno.serve(async (req: Request) => {
     const started = Date.now();
 
     let upstreamClient: Deno.HttpClient | undefined;
+    let upstreamClientCacheHit = false;
     try {
-      upstreamClient = Deno.createHttpClient({
-        proxy: {
-          url: selectedProxy.url,
-          transport: selectedProxy.transport,
-          ...(PROXY_USERNAME && PROXY_PASSWORD
-            ? { basicAuth: { username: PROXY_USERNAME, password: PROXY_PASSWORD } }
-            : {})
-        }
-      });
+      const proxyClient = getProxyHttpClient(selectedProxy);
+      upstreamClient = proxyClient.client;
+      upstreamClientCacheHit = proxyClient.cacheHit;
 
       const upstream = await fetch(url, {
         client: upstreamClient,
@@ -423,7 +416,8 @@ Deno.serve(async (req: Request) => {
         proxyIndex: proxyIndex + 1,
         proxyHost: selectedProxy.host,
         upstreamStatus: upstream.status,
-        elapsedMs
+        elapsedMs,
+        upstreamClientCacheHit
       }));
 
       // Diagnostics deliberately exclude the plate, raw body, and insurer/policy fields.
@@ -558,6 +552,7 @@ Deno.serve(async (req: Request) => {
         proxyHost: selectedProxy.host,
         proxyPort: selectedProxy.port,
         elapsedMs: Date.now() - started,
+        upstreamClientCacheHit,
         errorName,
         errorMessage,
         causeName,
@@ -572,7 +567,8 @@ Deno.serve(async (req: Request) => {
           : (aborted ? "ASF upstream timeout" : "ASF upstream network error")
       }, aborted ? 504 : 502, req);
     } finally {
-      upstreamClient?.close();
+      // Client remains cached for this isolate so the same selected proxy can
+      // reuse Deno's keep-alive connection pool on later round-robin turns.
       clearTimeout(timeout);
     }
   } catch (error) {
