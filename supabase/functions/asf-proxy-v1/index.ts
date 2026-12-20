@@ -37,31 +37,6 @@ const MAX_PROXY_ENDPOINTS = 100;
 // Per-isolate round-robin. Each Edge isolate keeps its own cursor.
 let proxyCursor = Math.floor(Math.random() * 1_000_000);
 
-const proxyHttpClientCache = new Map<string, Deno.HttpClient>();
-
-function getProxyHttpClient(proxy: ProxyEndpoint): { client: Deno.HttpClient; cacheHit: boolean } {
-  const cacheKey = proxy.transport + "://" + proxy.host + ":" + proxy.port;
-  const cached = proxyHttpClientCache.get(cacheKey);
-  if (cached) return { client: cached, cacheHit: true };
-
-  // Keep one reusable HTTP client per verified proxy endpoint in this Edge isolate.
-  // This preserves the round-robin IP selection while allowing Deno's connection
-  // pool to reuse an idle tunnel for bursts that return to the same proxy.
-  const client = Deno.createHttpClient({
-    proxy: {
-      url: proxy.url,
-      transport: proxy.transport,
-      ...(PROXY_USERNAME && PROXY_PASSWORD
-        ? { basicAuth: { username: PROXY_USERNAME, password: PROXY_PASSWORD } }
-        : {})
-    },
-    poolMaxIdlePerHost: 1
-  });
-  proxyHttpClientCache.set(cacheKey, client);
-  return { client, cacheHit: false };
-}
-
-
 type ProxyEndpoint = {
   url: string;
   host: string;
@@ -69,33 +44,14 @@ type ProxyEndpoint = {
   transport: "http" | "https" | "socks5";
 };
 
-// Webshare plan capacity: up to 100 direct HTTP proxy endpoints.
-// 44 verified endpoints were supplied on 2026-12-02; additional endpoints can be added
-// to PROXY_URLS, provided the verified 44 remain present. Credentials stay in Supabase secrets.
+// Current Webshare inventory supplied on 2026-12-20: 26 endpoints.
+// Proxy credentials are read from Supabase secrets and are never stored in source control.
 const DEFAULT_PROXY_ENDPOINTS = [
   "http://104.143.245.248:6488",
-  "http://146.103.3.151:7204",
-  "http://194.116.250.141:6599",
   "http://92.113.237.228:7312",
-  "http://89.43.34.121:6138",
-  "http://92.112.85.143:5878",
-  "http://92.112.91.155:6390",
-  "http://138.128.148.222:6782",
-  "http://140.99.199.114:6492",
-  "http://45.43.83.222:6505",
   "http://64.137.77.138:5573",
-  "http://64.137.95.94:6577",
-  "http://104.239.17.150:6216",
-  "http://104.253.219.53:6462",
-  "http://45.141.81.3:6063",
-  "http://104.239.22.78:6456",
   "http://92.113.232.20:7604",
-  "http://145.223.41.159:6430",
-  "http://82.29.210.188:8031",
   "http://64.137.73.182:5270",
-  "http://64.137.93.179:6636",
-  "http://45.38.122.39:6947",
-  "http://45.141.80.149:5875",
   "http://45.43.191.124:6085",
   "http://45.93.45.206:6391",
   "http://45.95.13.58:5743",
@@ -386,13 +342,21 @@ Deno.serve(async (req: Request) => {
     const started = Date.now();
 
     let upstreamClient: Deno.HttpClient | undefined;
-    let upstreamClientCacheHit = false;
     let transportPhase = "proxy_client_setup";
     let upstreamStatus: number | null = null;
     try {
-      const proxyClient = getProxyHttpClient(selectedProxy);
-      upstreamClient = proxyClient.client;
-      upstreamClientCacheHit = proxyClient.cacheHit;
+      // The client is scoped to this request and closed in finally.
+      // Production logs showed 0 cache hits across 8,895 proxy operations.
+      upstreamClient = Deno.createHttpClient({
+        proxy: {
+          url: selectedProxy.url,
+          transport: selectedProxy.transport,
+          ...(PROXY_USERNAME && PROXY_PASSWORD
+            ? { basicAuth: { username: PROXY_USERNAME, password: PROXY_PASSWORD } }
+            : {})
+        },
+        poolMaxIdlePerHost: 1
+      });
 
       // Split proxy setup, upstream headers and body reading for diagnosis.
       // Never log plate, request URL, client token, or response content.
@@ -423,11 +387,9 @@ Deno.serve(async (req: Request) => {
         proxyPoolSize: proxyPool.length,
         proxyIndex: proxyIndex + 1,
         proxyHost: selectedProxy.host,
-        upstreamStatus: upstream.status,
+        upstreamStatus,
         elapsedMs,
-        upstreamClientCacheHit,
-        transportPhase,
-        upstreamStatus
+        transportPhase
       }));
 
       // Diagnostics deliberately exclude the plate, raw body, and insurer/policy fields.
@@ -562,14 +524,12 @@ Deno.serve(async (req: Request) => {
         proxyHost: selectedProxy.host,
         proxyPort: selectedProxy.port,
         elapsedMs: Date.now() - started,
-        upstreamClientCacheHit,
         errorName,
         errorMessage,
         causeName,
         causeMessage,
         transportPhase,
         upstreamStatus,
-        upstreamClientCacheHit,
         category: proxyRejected ? "proxy_rejected_or_replaced" : (aborted ? "upstream_timeout" : "upstream_network")
       }));
       return json({
@@ -580,8 +540,8 @@ Deno.serve(async (req: Request) => {
           : (aborted ? "ASF upstream timeout" : "ASF upstream network error")
       }, aborted ? 504 : 502, req);
     } finally {
-      // Client remains cached for this isolate so the same selected proxy can
-      // reuse Deno's keep-alive connection pool on later round-robin turns.
+      // Release the per-request proxy client and its connections.
+      upstreamClient?.close();
       clearTimeout(timeout);
     }
   } catch (error) {
