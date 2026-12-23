@@ -32,22 +32,14 @@ const UPSTREAM_TIMEOUT_MS = 10000; // Preserve the original upstream timeout; op
 
 const PROXY_USERNAME = Deno.env.get("PROXY_USERNAME") || "";
 const PROXY_PASSWORD = Deno.env.get("PROXY_PASSWORD") || "";
-const MAX_PROXY_ENDPOINTS = 100;
 
 // Per-isolate round-robin. Each Edge isolate keeps its own cursor.
 let proxyCursor = Math.floor(Math.random() * 1_000_000);
 
-const proxyHttpClientCache = new Map<string, Deno.HttpClient>();
-
-function getProxyHttpClient(proxy: ProxyEndpoint): { client: Deno.HttpClient; cacheHit: boolean } {
-  const cacheKey = proxy.transport + "://" + proxy.host + ":" + proxy.port;
-  const cached = proxyHttpClientCache.get(cacheKey);
-  if (cached) return { client: cached, cacheHit: true };
-
-  // Keep one reusable HTTP client per verified proxy endpoint in this Edge isolate.
-  // This preserves the round-robin IP selection while allowing Deno's connection
-  // pool to reuse an idle tunnel for bursts that return to the same proxy.
-  const client = Deno.createHttpClient({
+function getProxyHttpClient(proxy: ProxyEndpoint): Deno.HttpClient {
+  // One short-lived client per ASF request. Disable idle connection pooling and
+  // HTTP/2 so stale proxy tunnels are never reused across consultations.
+  return Deno.createHttpClient({
     proxy: {
       url: proxy.url,
       transport: proxy.transport,
@@ -55,12 +47,11 @@ function getProxyHttpClient(proxy: ProxyEndpoint): { client: Deno.HttpClient; ca
         ? { basicAuth: { username: PROXY_USERNAME, password: PROXY_PASSWORD } }
         : {})
     },
-    poolMaxIdlePerHost: 1
+    poolMaxIdlePerHost: 0,
+    http1: true,
+    http2: false
   });
-  proxyHttpClientCache.set(cacheKey, client);
-  return { client, cacheHit: false };
 }
-
 
 type ProxyEndpoint = {
   url: string;
@@ -69,34 +60,10 @@ type ProxyEndpoint = {
   transport: "http" | "https" | "socks5";
 };
 
-// Webshare plan capacity: up to 100 direct HTTP proxy endpoints.
-// 44 verified endpoints were supplied on 2026-12-02; additional endpoints can be added
-// to PROXY_URLS, provided the verified 44 remain present. Credentials stay in Supabase secrets.
+// The only allowed Webshare endpoints for this deployment. This exact 20-endpoint
+// allowlist is the 2026-12-23 account list; there is no secondary or direct fallback.
+const REQUIRED_PROXY_ENDPOINTS = 20;
 const DEFAULT_PROXY_ENDPOINTS = [
-  "http://104.143.245.248:6488",
-  "http://146.103.3.151:7204",
-  "http://194.116.250.141:6599",
-  "http://92.113.237.228:7312",
-  "http://89.43.34.121:6138",
-  "http://92.112.85.143:5878",
-  "http://92.112.91.155:6390",
-  "http://138.128.148.222:6782",
-  "http://140.99.199.114:6492",
-  "http://45.43.83.222:6505",
-  "http://64.137.77.138:5573",
-  "http://64.137.95.94:6577",
-  "http://104.239.17.150:6216",
-  "http://104.253.219.53:6462",
-  "http://45.141.81.3:6063",
-  "http://104.239.22.78:6456",
-  "http://92.113.232.20:7604",
-  "http://145.223.41.159:6430",
-  "http://82.29.210.188:8031",
-  "http://64.137.73.182:5270",
-  "http://64.137.93.179:6636",
-  "http://45.38.122.39:6947",
-  "http://45.141.80.149:5875",
-  "http://45.43.191.124:6085",
   "http://45.93.45.206:6391",
   "http://45.95.13.58:5743",
   "http://181.214.37.62:6747",
@@ -116,19 +83,14 @@ const DEFAULT_PROXY_ENDPOINTS = [
   "http://45.95.13.240:5925",
   "http://181.214.37.131:6816",
   "http://181.214.6.184:5369",
-  "http://181.214.37.145:6830"
+  "http://181.214.37.145:6830",
 ] as const;
 
-// Rollback control: use the last confirmed working 44-endpoint pool.
-// The newer PROXY_URLS pool was returning "proxy authentication required"
-// on every tested endpoint, so it remains disabled until its credentials
-// have been independently validated.
-const PROXY_POOL_SOURCE = "webshare_default";
-
+const PROXY_POOL_SOURCE = "webshare_20_20261223";
 function getProxyPool(): ProxyEndpoint[] {
   const entries = [...DEFAULT_PROXY_ENDPOINTS];
 
-  if (entries.length < 1 || entries.length > MAX_PROXY_ENDPOINTS) {
+  if (entries.length !== REQUIRED_PROXY_ENDPOINTS) {
     throw new Error("proxy_pool_invalid_size");
   }
   if (Boolean(PROXY_USERNAME) !== Boolean(PROXY_PASSWORD)) {
@@ -386,16 +348,13 @@ Deno.serve(async (req: Request) => {
     const started = Date.now();
 
     let upstreamClient: Deno.HttpClient | undefined;
-    let upstreamClientCacheHit = false;
     let transportPhase = "proxy_client_setup";
     let upstreamStatus: number | null = null;
     try {
-      const proxyClient = getProxyHttpClient(selectedProxy);
-      upstreamClient = proxyClient.client;
-      upstreamClientCacheHit = proxyClient.cacheHit;
+      upstreamClient = getProxyHttpClient(selectedProxy);
 
-      // Split proxy setup, upstream headers and body reading for diagnosis.
-      // Never log plate, request URL, client token, or response content.
+      // Force one fresh HTTP/1.1 tunnel per consultation. The response body is
+      // fully consumed before the client is closed in finally.
       transportPhase = "upstream_waiting_headers";
       const upstream = await fetch(url, {
         client: upstreamClient,
@@ -403,7 +362,8 @@ Deno.serve(async (req: Request) => {
         headers: {
           "Accept": "application/json, text/plain, */*",
           "Cache-Control": "no-cache",
-          "Pragma": "no-cache"
+          "Pragma": "no-cache",
+          "Connection": "close"
         },
         body: null,
         redirect: "follow",
@@ -425,7 +385,7 @@ Deno.serve(async (req: Request) => {
         proxyHost: selectedProxy.host,
         upstreamStatus: upstream.status,
         elapsedMs,
-        upstreamClientCacheHit,
+        transportMode: "fresh_http1_no_idle_pool",
         transportPhase,
         upstreamStatus
       }));
@@ -556,33 +516,39 @@ Deno.serve(async (req: Request) => {
       const causeMessage = redactTransportMessage(errorCause?.message || "");
       const diagnosticMessage = [errorMessage, causeMessage].filter(Boolean).join(" | ");
       const proxyRejected = /407|no_proxies_allocated|proxy authentication|proxy auth required|proxy connect/i.test(diagnosticMessage);
+      const tlsUnexpectedEof = /peer closed connection without sending TLS close_notify|unexpected-eof/i.test(diagnosticMessage);
+      const category = proxyRejected
+        ? "proxy_rejected_or_replaced"
+        : (aborted ? "upstream_timeout" : (tlsUnexpectedEof ? "upstream_tls_unexpected_eof" : "upstream_network"));
+      const publicError = proxyRejected
+        ? "proxy_rejected_or_replaced"
+        : (aborted ? "upstream_timeout" : (tlsUnexpectedEof ? "upstream_tls_unexpected_eof" : "upstream_network"));
       console.error("verix_asf_proxy_transport_failed", JSON.stringify({
         proxyPoolSource: PROXY_POOL_SOURCE,
+        proxyPoolSize: proxyPool.length,
         proxyIndex: proxyIndex + 1,
         proxyHost: selectedProxy.host,
         proxyPort: selectedProxy.port,
         elapsedMs: Date.now() - started,
-        upstreamClientCacheHit,
+        transportMode: "fresh_http1_no_idle_pool",
+        transportPhase,
+        upstreamStatus,
         errorName,
         errorMessage,
         causeName,
         causeMessage,
-        transportPhase,
-        upstreamStatus,
-        upstreamClientCacheHit,
-        category: proxyRejected ? "proxy_rejected_or_replaced" : (aborted ? "upstream_timeout" : "upstream_network")
+        category
       }));
       return json({
         ok: false,
-        error: proxyRejected ? "proxy_rejected_or_replaced" : (aborted ? "upstream_timeout" : "upstream_network"),
+        error: publicError,
         message: proxyRejected
           ? "Webshare rejected this proxy endpoint (407 or no longer allocated)"
-          : (aborted ? "ASF upstream timeout" : "ASF upstream network error")
+          : (aborted ? "ASF upstream timeout" : (tlsUnexpectedEof ? "TLS peer closed the connection unexpectedly" : "ASF upstream network error"))
       }, aborted ? 504 : 502, req);
     } finally {
-      // Client remains cached for this isolate so the same selected proxy can
-      // reuse Deno's keep-alive connection pool on later round-robin turns.
       clearTimeout(timeout);
+      try { upstreamClient?.close(); } catch (_) {}
     }
   } catch (error) {
     console.error(
