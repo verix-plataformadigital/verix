@@ -333,7 +333,15 @@ const retiredSelectors = [
   ".operational-strip",
   ".vx-home-brand-divider",
   "#opsHotkeysHint",
-  ".sr-only"
+  ".sr-only",
+  "#historyRail",
+  ".consultation-history-tool",
+  ".retomar-consulta",
+  ".history-retomar",
+  '[onclick*="retomar"]',
+  '[onclick*="Retomar"]',
+  "consultaHistoryTool",
+  "historyRail"
 ];
 
 const cssText = [
@@ -378,6 +386,18 @@ if (reintroducedRuntime.length) {
   );
 }
 
+const retiredScripts = [
+  "v72-navigation-fix",
+  "v76-history-cleanup",
+  "verix-fx-holo-scan-inject"
+];
+const reintroducedScripts = retiredScripts.filter((id) =>
+  app.includes(`<script id="${id}"`)
+);
+if (reintroducedScripts.length) {
+  throw new Error(`Retired no-op scripts were reintroduced: ${reintroducedScripts.join(", ")}`);
+}
+
 console.log(
-  `CSS hygiene OK — ${mobileRules.length + appRules.length} app/mobile rules, ${adminRules.length} Admin rules; no fully superseded rules or retired selectors.`
+  `CSS/JS hygiene OK — ${mobileRules.length + appRules.length} app/mobile rules, ${adminRules.length} Admin rules; no fully superseded rules or retired components.`
 );
