@@ -168,3 +168,63 @@ Foi adicionado `tools/verify-admin-pwa-assets.mjs`, que verifica a allowlist, de
 
 O monólito `verix-app.html`, os blocos CSS, as migrações e as funções de backend foram mantidos. A ausência de referências estáticas não basta para provar que handlers globais, listeners, chamadas dinâmicas, RPCs, cron jobs ou consumidores externos estão inativos. A sua remoção exige cobertura de runtime e validação funcional por domínio.
 
+## 10. Adenda — análise de segurança e runtime (2026-12-24)
+
+### 10.1 Exposição do repositório — prioridade crítica
+
+A API do GitHub confirmou que o repositório de código-fonte está com visibilidade `public`. A própria `SECURITY.md` declara que a arquitetura final deve manter a origem privada e publicar apenas o artefacto `dist/` obfuscado num repositório público separado. O `package.json` também descreve o projeto como devendo permanecer privado.
+
+Enquanto a origem estiver pública, qualquer pessoa pode consultar e copiar o HTML original, incluindo a aplicação principal e a consola Admin. A obfuscação do artefacto não protege o código-fonte que já está publicamente disponível.
+
+**Classificação: P1 — decisão arquitetural e de publicação por resolver.** Não foi alterada a visibilidade do repositório nem a configuração de Pages, porque isso pode interromper a distribuição atual. A solução correta é separar a origem privada do destino público de publicação, testar a pipeline de publicação no destino e só depois fechar a origem. A simples mudança de visibilidade, sem migração, não é uma correção segura.
+
+### 10.2 Limite efetivo do corpo HTTP no relay ASF
+
+A revisão do `asf-proxy-v1` encontrou uma leitura do pedido através de `req.clone().text()` antes da validação de `Content-Length`, seguida de uma segunda leitura com `req.json()`. O limite declarado de 16 KB não protegia, portanto, a primeira leitura e o corpo era processado duas vezes.
+
+Foi introduzido `request_body.ts` para ler o stream uma única vez, rejeitar antecipadamente um `Content-Length` acima do limite e impor o mesmo limite aos bytes realmente recebidos, mesmo quando o cabeçalho falta ou não é fiável. O parser aceita apenas um objeto JSON UTF-8 válido. As respostas mantêm a distinção 413 (corpo demasiado grande) e 400 (JSON inválido); a validação do token assinado e os controlos de matrícula/data foram preservados.
+
+Foi acrescentado `request_body_test.ts` com quatro cenários: objeto válido, rejeição antecipada por `Content-Length`, excesso real no stream sem cabeçalho e JSON inválido/não-objeto. O workflow `asf-pacing-validation.yml` executa agora o type-check dos três ficheiros e os testes do parser.
+
+Estado observado no CI desta revisão:
+- `ASF No-Queue Validation`: passou, incluindo type-check e quatro testes do parser.
+- `VÉRIX Security Audit` e `Admin telemetry v3 tests`: executados na revisão anterior; ambos passaram após a correção da validação dos marcadores. A revisão atual tem execuções próprias em curso no momento desta adenda.
+
+### 10.3 Observações sobre o runtime JavaScript
+
+A extração estática de scripts identificou 44 blocos, dos quais 43 inline; o maior bloco anónimo tem aproximadamente 431,7 mil caracteres. Foram detetadas redefinições sucessivas de propriedades globais como `abrirModulo`, `filtrarLegislacao`, `VERIXSettings` e `mostrarMenuPrincipal`, além de funções de Cinemómetro.
+
+Estas redefinições são evidência de acoplamento e de patches sobrepostos, mas não prova de código morto. Algumas implementações são substituídas por blocos posteriores, outras podem continuar a fornecer helpers ou efeitos laterais usados pela implementação final. A consolidação exige rastreio de chamadas e eventos, cobertura funcional e comparação de comportamento. Não foram removidos blocos do monólito nesta fase.
+
+### 10.4 Observações sobre dependências e reprodutibilidade
+
+O workflow de segurança instalou 122 pacotes transitivos e `npm audit --audit-level=high` reportou zero vulnerabilidades na execução consultada. O projeto não contém `package-lock.json` na árvore revista; por isso, `npm install` não garante que futuras execuções usem exatamente a mesma árvore transitiva.
+
+A dependência direta `javascript-obfuscator` está fixada em `5.9.0`, mas os transitivos são resolvidos durante a instalação. Deve ser criada e revista uma lockfile compatível com Node 22 e os workflows devem passar para `npm ci`, depois de validar o build seguro. Não foi criada uma lockfile nesta fase.
+
+### 10.5 Âmbito da análise de segredos
+
+Foi efetuada uma pesquisa estática por padrões de alta confiança (chaves de serviço, tokens conhecidos, blocos de chave privada, credenciais inline de proxy e formatos comuns de segredos) em ficheiros de aplicação, Admin, funções Edge, host Windows, workflows, documentação e configuração selecionados. Não foram encontrados padrões de segredo de alta confiança nos ficheiros examinados.
+
+Isto não certifica o histórico Git nem todos os ficheiros/migrações, e não invalida a exposição do código-fonte público. A revisão de histórico, rotação de credenciais e validação de secrets no projeto Supabase/GitHub não foram realizadas.
+
+## 11. Estado consolidado e ações pendentes
+
+### Concluído nesta branch
+- Remoção do módulo cliente de presença legado sem consumidor demonstrado no build atual.
+- Remoção de dependências npm diretas sem utilização na origem/build revistos.
+- Correção das rotas e destinos do proxy da PWA Admin, com validação do artefacto.
+- Alinhamento do inventário local de Edge Functions com as pastas/configuração versionadas.
+- Correção da auditoria CI para validar markers no código-fonte e IDs estáveis/build ID no artefacto ofuscado.
+- Parser de corpo HTTP ASF de leitura única com limite efetivo de 16 KB e testes automatizados.
+
+### Em curso / ainda não certificado
+- Execuções CI da revisão mais recente, após a inclusão do parser ASF.
+- Separação da origem privada e do destino público de publicação.
+- Lockfile e instalação determinística com `npm ci`.
+- Mapa de chamadas entre cliente, RPCs, tabelas, funções SQL, triggers e cron jobs.
+- Refatoração do monólito JavaScript e consolidação CSS com baseline visual/funcional.
+- Testes de browser desktop/mobile, WebView2 e chamadas operacionais ASF/IMT.
+- Inspeção de configurações e dados ativos no projeto Supabase, incluindo cron jobs, RLS/grants e deployments atuais.
+
+**Não houve merge, deploy de Edge Functions, publicação de Pages nem alteração de recursos em produção.** Esta auditoria melhora o código e a validação na branch; não é uma certificação operacional da versão em serviço.
