@@ -198,6 +198,10 @@ Os quatro workflows foram concluídos com sucesso no mesmo head SHA. Isto valida
 
 A extração estática de scripts identificou 44 blocos, dos quais 43 inline; o maior bloco anónimo tem aproximadamente 431,7 mil caracteres. Foram detetadas redefinições sucessivas de propriedades globais como `abrirModulo`, `filtrarLegislacao`, `VERIXSettings` e `mostrarMenuPrincipal`, além de funções de Cinemómetro.
 
+Uma leitura lexical adicional dos 44 blocos encontrou 252 declarações de função (249 nomes distintos) e 73 atribuições a `window.*`, distribuídas por 41 nomes globais. **16 nomes globais recebem atribuições em mais do que um bloco/posição**; exemplos: `abrirModulo` (6 atribuições), `filtrarLegislacao` (3), `cinAtualizarLimite` (4), `cinMontarTexto` (4), `cinClassificarExcesso` (4), `cinCodigoOperacional` (4) e `VERIXSettings` (3). O maior bloco anónimo tem ~431,9 mil caracteres, 133 declarações de função, 12 escritas `window.*`, 3 listeners e 20 timers.
+
+A heurística lexical não encontrou funções declaradas cujo nome aparecesse apenas uma vez no HTML, mas isso não prova que todas sejam chamadas em runtime: referências podem ocorrer em comentários, strings, callbacks, atributos HTML, registos de eventos ou chamadas dinâmicas. É um mapa de investigação, não um algoritmo de remoção automática.
+
 Estas redefinições são evidência de acoplamento e de patches sobrepostos, mas não prova de código morto. Algumas implementações são substituídas por blocos posteriores, outras podem continuar a fornecer helpers ou efeitos laterais usados pela implementação final. A consolidação exige rastreio de chamadas e eventos, cobertura funcional e comparação de comportamento. Não foram removidos blocos do monólito nesta fase.
 
 ### 10.4 Observações sobre dependências e reprodutibilidade
