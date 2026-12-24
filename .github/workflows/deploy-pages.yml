@@ -16,6 +16,9 @@ on:
       - "assets/**"
       - "AI-ACCESS-POLICY.md"
       - "tools/build-secure-release.mjs"
+      - "tools/verify-admin-pwa-assets.mjs"
+      - "tools/verify-asf-client-security-headers.mjs"
+      - "tools/verify-css-hygiene.mjs"
       - "package.json"
       - "package-lock.json"
       # Validate changes to this deployment workflow itself as well.
@@ -74,6 +77,15 @@ jobs:
         env:
           VERIX_CACHE_VERSION: "1.5-cache-20261224-asf-service-notice" # Refresh the application entry URL for this release.
         run: npm run build:secure
+
+      - name: Verify Admin PWA upstream asset map
+        run: node tools/verify-admin-pwa-assets.mjs
+
+      - name: Verify ASF client security headers and relay CORS
+        run: node tools/verify-asf-client-security-headers.mjs
+ 
+      - name: Verify CSS cascade and retired selectors
+        run: node tools/verify-css-hygiene.mjs
 
       - name: Verify secure build
         shell: bash

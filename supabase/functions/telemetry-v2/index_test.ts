@@ -61,3 +61,19 @@ Deno.test("telemetry error categories — missing category becomes unknown", () 
   const category = normalizeErrorCategory({});
   if (category !== "unknown") throw new Error("Missing category must be unknown");
 });
+
+Deno.test("telemetry error categories — bounds unlisted HTTP status families", () => {
+  const serverError = normalizeErrorCategory({
+    asfDiagnostic: { asfErrorType: "http_599" }
+  });
+  const clientError = normalizeErrorCategory({
+    asfDiagnostic: { asfErrorType: "http_418" }
+  });
+  const tooManyRequests = normalizeErrorCategory({
+    asfDiagnostic: { asfErrorType: "http_429" }
+  });
+
+  if (serverError !== "http_5xx") throw new Error("Unlisted 5xx must use the bounded server-error bucket");
+  if (clientError !== "http_4xx") throw new Error("Unlisted 4xx must use the bounded client-error bucket");
+  if (tooManyRequests !== "http_429") throw new Error("429 must retain its explicit category");
+});

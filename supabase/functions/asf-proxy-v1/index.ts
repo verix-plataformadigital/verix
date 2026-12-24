@@ -1,3 +1,5 @@
+import { readBoundedJsonBody } from "./request_body.ts";
+
 const ALLOWED_ORIGINS = new Set([
   "https://verix.vxops.workers.dev",
   "https://verix-plataformadigital.github.io"
@@ -328,13 +330,18 @@ Deno.serve(async (req: Request) => {
     }
 
     const token = cleanText(req.headers.get("x-verix-client-token"), 4096);
-    let bodyPreview: any = null;
-    try {
-      const raw = await req.clone().text();
-      bodyPreview = raw ? JSON.parse(raw) : null;
-    } catch (_) {}
+    const parsedBody = await readBoundedJsonBody(req, MAX_BODY_BYTES);
+    if (!parsedBody.ok) {
+      const tooLarge = parsedBody.reason === "payload_too_large";
+      return json(
+        { ok: false, error: parsedBody.reason },
+        tooLarge ? 413 : 400,
+        req
+      );
+    }
+    const body = parsedBody.value;
 
-    const installationId = cleanText(bodyPreview?.installationId, 120);
+    const installationId = cleanText(body.installationId, 120);
     if (!installationId || !(await verifyClientToken(
       token,
       buildId,
@@ -344,13 +351,7 @@ Deno.serve(async (req: Request) => {
       return json({ ok: false, error: "client_not_authorized" }, 401, req);
     }
 
-    const contentLength = Number(req.headers.get("content-length") || 0);
-    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
-      return json({ ok: false, error: "payload_too_large" }, 413, req);
-    }
-
-    const body = await req.json().catch(() => null);
-    const plate = normalizePlate(body?.matricula);
+    const plate = normalizePlate(body.matricula);
     const date = validDate(body?.date);
 
     if (!/^[A-Z0-9]{6,8}$/.test(plate)) {
