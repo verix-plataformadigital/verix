@@ -249,3 +249,74 @@ O Gate aplica um limite de emissão de 60 tokens por IP em 60 segundos, usando a
 A aplicação cliente contém comentários explícitos de que não deve impor uma quota artificial do VÉRIX por minuto, que permite consultas ASF em paralelo e que respeita respostas HTTP 429 da ASF sem contorná-las automaticamente. Assim, a ausência de quota no relay é compatível com a política operacional documentada no cliente, não devendo ser corrigida com um valor arbitrário nesta limpeza.
 
 **Classificação: risco de abuso/consumo, com trade-off operacional conhecido.** A emissão limitada de tokens não equivale a limitar as consultas feitas com um token válido. Uma eventual quota server-side deve ser decidida separadamente, com valor, janela, chave (instalação/IP), comportamento em falha da base de dados e mensagem 429 definidos. Esta PR não adiciona fila global nem quota nova.
+
+### 10.7 Inventário real das Edge Functions implantadas
+
+A consulta ao projeto Supabase ativo (`onilkakbgpklxvxuxmks`) encontrou **17 funções implantadas/ativas**:
+- 8 funções com pasta e configuração no repositório.
+- 9 funções de diagnóstico sem pasta correspondente no Git:
+  - `runtime-proxy-pool-probe` v5
+  - `asf-egress-scope-probe-20261028` v6
+  - `runtime-proxy-probe` v5
+  - `tmp-egress-probe-9f4a7` v9
+  - `asf-error-probe-13c9a` v5
+  - `asf-ab-test-7d3c9` v8
+  - `asf-url-encoding-ab-20261028` v7
+  - `runtime-asf-proxy-single-probe` v11
+  - `runtime-httpclient-probe` v6
+
+As nove têm `verify_jwt=true`; o código implantado devolve HTTP 410 com `diagnostic_retired` e a mensagem de que o endpoint foi aposentado. Os nove ficheiros não contêm chamadas `fetch` nem fazem pedidos externos. Não foram observadas invocações dessas rotas nos logs consultados para as últimas 24 horas.
+
+**Conclusão:** são deployments residuais já aposentados, não módulos ativos do código-fonte. Permanecem implantados e não foram apagados. A sua remoção deverá ser uma operação de manutenção separada, depois de confirmar que não existem clientes ou workflows externos a depender da resposta 410.
+
+O validador `tools/verify-edge-function-config.mjs` valida deliberadamente apenas as pastas e configurações versionadas; o comentário foi corrigido para deixar claro que não inventaria o estado remoto do Supabase.
+
+### 10.8 Divergência entre código-fonte e Edge Functions ativas
+
+Foi feita comparação do conteúdo implantado com o código de `main` (antes das alterações desta PR). Foram detetadas divergências em três das oito funções:
+- `verix-gate-v1`: a versão implantada usa exclusivamente `SUPABASE_SERVICE_ROLE_KEY` ao chamar `verix2_is_build_authorized`; o código-fonte antigo tentava usar `SUPABASE_ANON_KEY`/`SUPABASE_PUBLISHABLE_KEY` primeiro. A base de dados já restringe a execução desta RPC a `service_role`. O código da branch foi alinhado com o contrato implantado.
+- `admin-auth-v2`: a versão implantada usa um timeout curto de 2 segundos e fallback local restrito a 5 tentativas por 5 minutos quando a base de dados está indisponível. O código-fonte antigo continha retries com esperas de 1/2/4 segundos, timeout de 8 segundos e dois mecanismos locais de fallback. A origem foi alinhada com a versão implantada, removendo a duplicação e preservando o fallback mais restritivo.
+- `telemetry-v2`: a versão implantada incluía categorias de erro e canonicalização mais completas do que o ficheiro `error_category.ts` versionado. A lista e normalização foram alinhadas com a versão implantada; o desvio de um argumento no `index.ts` também foi sincronizado.
+
+Foi acrescentado ao repositório o `deno.json` vazio que acompanha `admin-auth-v2` no deployment. As cinco funções restantes coincidiam com o código de `main` na comparação efetuada.
+
+Esta PR altera intencionalmente mais duas funções relativamente à produção: `asf-proxy-v1` (limite real do corpo HTTP) e `verix-admin-pwa` (correção das rotas e remoção do recurso de presença sem build). Essas duas alterações ainda não foram implantadas.
+
+### 10.9 Falha identificada no cliente ASF — cabeçalhos ausentes no percurso browser
+
+A inspeção dos logs de `function_edge_logs` para as últimas 24 horas encontrou:
+- `asf-proxy-v1`: 6.955 respostas HTTP 200; 2.579 HTTP 403; 1.280 HTTP 502; 415 HTTP 504; 71 HTTP 204; 3 HTTP 503.
+- O p95 observado foi aproximadamente 0,9 s nas respostas 200, 0,13 s nas 403, 0,51 s nas 502 e 10,1 s nas 504.
+
+O código implantado do relay devolve 403 `invalid_build` quando falta ou não é válido o cabeçalho `X-Verix-Build-Id`. A revisão do cliente encontrou uma diferença funcional:
+- O percurso Windows/WinHTTP enviava `X-Verix-Build-Id` e `X-Verix-Client-Token`.
+- O percurso browser/`fetch` enviava apenas `Accept` e `Content-Type`, omitindo ambos os cabeçalhos obrigatórios.
+
+A distribuição dos 403 por User-Agent incluía sobretudo Chrome e Edge em Windows, coerente com a utilização do percurso browser. A causa foi, portanto, localizada no cliente e não no endpoint ASF: o relay rejeitava o pedido antes de o encaminhar para a ASF.
+
+**Correção na branch:** foram adicionados os dois cabeçalhos ao `fetch` browser. O novo `tools/verify-asf-client-security-headers.mjs` verifica os percursos browser e WinHTTP e confirma que o CORS do relay permite os dois cabeçalhos. O teste foi integrado nos workflows de auditoria e de publicação.
+
+Os 1.280 HTTP 502 e 415 HTTP 504 continuam por diagnosticar ao nível do upstream/proxy. Esta PR não afirma que esses erros estejam resolvidos. A correção dos cabeçalhos ainda não foi publicada nem validada com uma consulta ASF real em produção.
+
+### 10.10 Segurança e tarefas programadas na base ativa
+
+A análise completa do Supabase Advisor terminou sem avisos de performance ou saúde. Foram encontrados apenas seis avisos informativos de RLS ativo sem políticas nas tabelas internas `verix_daily_error_types`, `verix_daily_metrics`, `verix_daily_metrics_state`, `verix_error_diagnostics`, `verix_lifetime_counters` e `verix_lifetime_query_state`. A consulta direta às permissões confirmou que `anon` e `authenticated` não têm privilégios diretos de leitura/escrita nessas tabelas.
+
+A consulta de permissões a todas as funções `SECURITY DEFINER` no schema `public` não encontrou qualquer função executável por `anon` ou `authenticated`. As RPCs internas examinadas estão limitadas a `service_role`.
+
+Existem cinco tarefas `pg_cron` ativas:
+- limpeza do histórico de execuções Cron com retenção de 7 dias;
+- retenção de 30 dias em métricas diárias;
+- retenção de 30 dias em tipos de erro;
+- expiração horária do estado de deduplicação de contadores vitalícios;
+- retenção de 7 dias para janelas de rate-limit.
+
+Estas tarefas estão ligadas a retenção e controlo de crescimento da base de dados. Não foram removidas.
+
+### 10.11 Divergência do histórico de migrações
+
+A base ativa regista **187 versões de migração aplicadas**. A pasta `supabase/migrations` no repositório continha 58 ficheiros na revisão consultada. Uma comparação pelos nomes normalizados encontrou 55 registos de produção com nome correspondente e 132 sem ficheiro correspondente no estado atual do Git; cinco ficheiros no Git não tinham correspondência nominal direta na lista ativa.
+
+A comparação por nome não é uma prova de que cada versão tenha sido perdida: podem existir migrações renomeadas, consolidadas, aplicadas manualmente ou removidas após terem sido aplicadas. Porém, prova que a pasta atual não representa o histórico completo do projeto. Exemplo concreto: a base tem a migração `20261207075806_restrict_build_authorization_rpc_to_service_role`, ausente do repositório, e a migração versionada `20261202130000_build_registry_boolean_gate_rpc.sql` ainda concede execução a `anon` e `authenticated`.
+
+Foi acrescentada uma migração futura `20261224120000_restrict_internal_rpcs_to_service_role.sql` para declarar explicitamente o contrato observado em produção nas duas RPCs internas: revogar `PUBLIC`, `anon` e `authenticated`; conceder execução apenas a `service_role`. A migração **não foi aplicada** à base ativa. A reconciliação dos 132 registos sem ficheiro correspondente continua a ser trabalho necessário antes de afirmar que um ambiente novo pode ser reconstruído integralmente a partir do Git.
