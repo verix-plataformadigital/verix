@@ -10,6 +10,7 @@ on:
       - "supabase/functions/admin-telemetry-v3/**"
       - "supabase/functions/admin-auth-v2/**"
       - "supabase/functions/telemetry-v2/**"
+      - "supabase/functions/verix-admin-pwa/**"
       - "supabase/migrations/20261022104500_admin_authoritative_live_presence.sql"
       - "supabase/migrations/20261022115800_fix_portuguese_plate_zero_center_rule.sql"
       - ".github/workflows/admin-telemetry-tests.yml"
@@ -23,6 +24,7 @@ on:
       - "supabase/functions/admin-telemetry-v3/**"
       - "supabase/functions/admin-auth-v2/**"
       - "supabase/functions/telemetry-v2/**"
+      - "supabase/functions/verix-admin-pwa/**"
       - "supabase/migrations/20261022104500_admin_authoritative_live_presence.sql"
       - "supabase/migrations/20261022115800_fix_portuguese_plate_zero_center_rule.sql"
       - ".github/workflows/admin-telemetry-tests.yml"
@@ -40,7 +42,7 @@ jobs:
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.x
-      - name: Type-check Admin telemetry APIs
-        run: deno check supabase/functions/admin-auth-v2/index.ts supabase/functions/stats-v2/index.ts supabase/functions/admin-telemetry-v3/index.ts supabase/functions/admin-telemetry-v3/index_test.ts supabase/functions/telemetry-v2/index.ts supabase/functions/telemetry-v2/rate_limit.ts supabase/functions/telemetry-v2/index_test.ts
+      - name: Type-check Admin, telemetry and PWA Edge Functions
+        run: deno check supabase/functions/admin-auth-v2/index.ts supabase/functions/stats-v2/index.ts supabase/functions/admin-telemetry-v3/index.ts supabase/functions/admin-telemetry-v3/index_test.ts supabase/functions/telemetry-v2/index.ts supabase/functions/telemetry-v2/rate_limit.ts supabase/functions/telemetry-v2/index_test.ts supabase/functions/verix-admin-pwa/index.ts
       - name: Run Admin telemetry auth, CORS and response tests
         run: deno test --allow-env supabase/functions/admin-telemetry-v3/index_test.ts supabase/functions/telemetry-v2/index_test.ts
