@@ -47,6 +47,9 @@ jobs:
           VERIX_BUILD_ID: 1.5-sec-${{ github.run_number }}-${{ github.sha }}
         run: npm run build:secure
 
+      - name: Verify Admin PWA upstream asset map
+        run: node tools/verify-admin-pwa-assets.mjs
+
       - name: Validate published HTML structure
         shell: bash
         run: |
