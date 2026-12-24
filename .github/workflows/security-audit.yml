@@ -38,6 +38,9 @@ jobs:
 
       - name: Verify ASF client security headers and relay CORS
         run: node tools/verify-asf-client-security-headers.mjs
+ 
+      - name: Verify CSS cascade and retired selectors
+        run: node tools/verify-css-hygiene.mjs
 
       - name: Verify internal Gate RPC permissions
         run: node tools/verify-internal-rpc-security.mjs
