@@ -1,7 +1,13 @@
-import { assertEquals } from "jsr:@std/assert@1";
 import { readBoundedJsonBody } from "./request_body.ts";
 
-Deno.test("reads a valid JSON object once", async () => {
+function assertEqual(actual: unknown, expected: unknown, message: string): void {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(message + ": expected " + JSON.stringify(expected) +
+      ", got " + JSON.stringify(actual));
+  }
+}
+
+Deno.test("ASF request parser reads a valid JSON object once", async () => {
   const request = new Request("https://example.test", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -9,44 +15,37 @@ Deno.test("reads a valid JSON object once", async () => {
   });
 
   const result = await readBoundedJsonBody(request, 1024);
-  assertEquals(result.ok, true);
+  assertEqual(result.ok, true, "valid request must be accepted");
   if (result.ok) {
-    assertEquals(result.value.matricula, "AA-00-AA");
-    assertEquals(result.value.installationId, "install-1");
+    assertEqual(result.value.matricula, "AA-00-AA", "matricula must be preserved");
+    assertEqual(result.value.installationId, "install-1", "installation ID must be preserved");
   }
+  assertEqual(request.bodyUsed, true, "accepted request body must be consumed");
 });
 
-Deno.test("rejects an oversized declared Content-Length before reading", async () => {
-  let pulls = 0;
-  const body = new ReadableStream<Uint8Array>({
-    pull(controller) {
-      pulls += 1;
-      controller.enqueue(new TextEncoder().encode('{"matricula":"AA"}'));
-      controller.close();
-    },
-  });
+Deno.test("ASF request parser rejects an oversized declared Content-Length before reading", async () => {
   const request = new Request("https://example.test", {
     method: "POST",
     headers: { "content-length": "9999" },
-    body,
+    body: '{"matricula":"AA"}',
   });
 
   const result = await readBoundedJsonBody(request, 32);
-  assertEquals(result, { ok: false, reason: "payload_too_large" });
-  assertEquals(pulls, 0);
+  assertEqual(result, { ok: false, reason: "payload_too_large" }, "declared oversize must be rejected");
+  assertEqual(request.bodyUsed, false, "early rejection must not consume the request body");
 });
 
-Deno.test("enforces the actual streamed byte count when Content-Length is absent", async () => {
+Deno.test("ASF request parser enforces actual streamed bytes without Content-Length", async () => {
   const request = new Request("https://example.test", {
     method: "POST",
     body: new Uint8Array(64),
   });
 
   const result = await readBoundedJsonBody(request, 16);
-  assertEquals(result, { ok: false, reason: "payload_too_large" });
+  assertEqual(result, { ok: false, reason: "payload_too_large" }, "actual oversize must be rejected");
 });
 
-Deno.test("rejects invalid JSON and non-object JSON", async () => {
+Deno.test("ASF request parser rejects invalid JSON and non-object JSON", async () => {
   const invalid = new Request("https://example.test", {
     method: "POST",
     body: "{invalid",
@@ -56,12 +55,12 @@ Deno.test("rejects invalid JSON and non-object JSON", async () => {
     body: "[]",
   });
 
-  assertEquals(await readBoundedJsonBody(invalid, 128), {
+  assertEqual(await readBoundedJsonBody(invalid, 128), {
     ok: false,
     reason: "invalid_json",
-  });
-  assertEquals(await readBoundedJsonBody(array, 128), {
+  }, "invalid JSON must be rejected");
+  assertEqual(await readBoundedJsonBody(array, 128), {
     ok: false,
     reason: "invalid_json",
-  });
+  }, "array JSON must be rejected");
 });
