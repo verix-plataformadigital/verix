@@ -1,5 +1,3 @@
-/// <reference types="https://esm.sh/@supabase/functions-js/src/edge-runtime.d.ts" />
-
 const UPSTREAM_ROOT = "https://verix-plataformadigital.github.io/verix/admin/";
 const FUNCTION_PREFIX = "/functions/v1/verix-admin-pwa/";
 const MANIFEST_HREF = "./manifest.webmanifest?v=verix-admin-origin-1";
