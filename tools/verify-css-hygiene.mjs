@@ -6,13 +6,13 @@ const app = read("verix-app.html");
 const admin = read("admin_v2.html");
 const mobileAdapter = read("verix-mobile.js");
 
-const appMarkupAndScripts = app.replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style\\s*>/gi, "");
-const adminMarkupAndScripts = admin.replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style\\s*>/gi, "");
+const appMarkupAndScripts = app.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "");
+const adminMarkupAndScripts = admin.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "");
 const runtimeSource = [
   appMarkupAndScripts,
   adminMarkupAndScripts,
   mobileAdapter
-].join("\\n");
+].join("\n");
 
 const cssSources = [
   { file: "verix-mobile.css", css: read("verix-mobile.css"), order: -1 },
@@ -23,11 +23,11 @@ const cssSources = [
 
 function extractStyleBlocks(html, file) {
   const blocks = [];
-  const pattern = /<style\\b([^>]*)>([\\s\\S]*?)<\\/style\\s*>/gi;
+  const pattern = /<style\b([^>]*)>([\s\S]*?)<\/style\s*>/gi;
   let match;
 
   while ((match = pattern.exec(html))) {
-    const id = (match[1].match(/\\bid=["']([^"']+)["']/i) || [])[1] ||
+    const id = (match[1].match(/\bid=["']([^"']+)["']/i) || [])[1] ||
       `style_${blocks.length + 1}`;
     const cssStart = match.index + match[0].indexOf(">") + 1;
     const css = match[2];
@@ -59,7 +59,7 @@ function splitSelectors(text) {
     const char = text[i];
 
     if (quote) {
-      if (char === "\\\\") i += 1;
+      if (char === "\\") i += 1;
       else if (char === quote) quote = "";
       continue;
     }
@@ -95,7 +95,7 @@ function parseDeclarations(body) {
     const char = body[i] || ";";
 
     if (quote) {
-      if (char === "\\\\") i += 1;
+      if (char === "\\") i += 1;
       else if (char === quote) quote = "";
       continue;
     }
@@ -118,8 +118,8 @@ function parseDeclarations(body) {
       if (colon > 0) {
         const prop = part.slice(0, colon).trim().toLowerCase();
         let value = part.slice(colon + 1).trim();
-        const important = /\\s*!important\\s*$/i.test(value);
-        value = value.replace(/\\s*!important\\s*$/i, "").trim();
+        const important = /\s*!important\s*$/i.test(value);
+        value = value.replace(/\s*!important\s*$/i, "").trim();
         if (prop) declarations.push({ prop, important });
       }
     }
@@ -140,7 +140,7 @@ function parseCss(css, source, block, order, base) {
       const char = css[i];
 
       if (quote) {
-        if (char === "\\\\") {
+        if (char === "\\") {
           i += 2;
           continue;
         }
@@ -170,7 +170,7 @@ function parseCss(css, source, block, order, base) {
     let i = start;
 
     while (i < end) {
-      while (i < end && /\\s/.test(css[i])) i += 1;
+      while (i < end && /\s/.test(css[i])) i += 1;
       if (i >= end) break;
 
       if (css.slice(i, i + 2) === "/*") {
@@ -189,7 +189,7 @@ function parseCss(css, source, block, order, base) {
         const char = css[i];
 
         if (quote) {
-          if (char === "\\\\") {
+          if (char === "\\") {
             i += 2;
             continue;
           }
@@ -223,8 +223,8 @@ function parseCss(css, source, block, order, base) {
       }
 
       if (head.startsWith("@")) {
-        const keyframes = /@(?:-\\w+-)?keyframes\\b/i.test(head);
-        if (!keyframes && !/@font-face\\b/i.test(head)) {
+        const keyframes = /@(?:-\w+-)?keyframes\b/i.test(head);
+        if (!keyframes && !/@font-face\b/i.test(head)) {
           scan(open + 1, close, [...context, head], inKeyframes || keyframes);
         }
       } else if (!inKeyframes) {
@@ -283,7 +283,7 @@ const adminRules = adminStyles.flatMap((block) =>
 );
 
 const canonicalSelector = (selector) =>
-  selector.replace(/\\s+/g, " ").replace(/\\s*([>+~])\\s*/g, "$1").trim();
+  selector.replace(/\s+/g, " ").replace(/\s*([>+~])\s*/g, "$1").trim();
 
 function isOverridden(rule, selector, declaration, rules) {
   return rules.some((later) => {
@@ -338,17 +338,17 @@ const retiredSelectors = [
 
 const cssText = [
   cssSources[0].css,
-  appStyles.map((block) => block.css).join("\\n"),
+  appStyles.map((block) => block.css).join("\n"),
   cssSources[2].css,
   cssSources[3].css,
-  adminStyles.map((block) => block.css).join("\\n")
-].join("\\n");
+  adminStyles.map((block) => block.css).join("\n")
+].join("\n");
 
 const rawRuntime = [
   appMarkupAndScripts,
   adminMarkupAndScripts,
   mobileAdapter
-].join("\\n");
+].join("\n");
 
 const reintroducedCss = retiredSelectors.filter((selector) =>
   cssText.includes(selector)
@@ -362,7 +362,7 @@ if (deadCascadeRules.length) {
     `${rule.source} [${rule.block}] ${rule.selector}`
   );
   throw new Error(
-    `Fully superseded CSS rules remain (${deadCascadeRules.length}):\\n${examples.join("\\n")}`
+    `Fully superseded CSS rules remain (${deadCascadeRules.length}):\n${examples.join("\n")}`
   );
 }
 
