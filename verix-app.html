@@ -7790,155 +7790,154 @@ setTimeout(()=>{try{cinAplicarEstadoLimiteV42();}catch(e){}},0);
 </style>
 <script id="cin-v47-matriz-real-script">
 (function(){
- const LIMITES={
- ciclomotor:{coexistencia:20,local_geral:40,autoestrada:null,reservada:null,restante:45},
- motociclo_mais50_sem:{coexistencia:20,local_geral:50,autoestrada:120,reservada:100,restante:90},
- motociclo_mais50_com:{coexistencia:20,local_geral:50,autoestrada:100,reservada:80,restante:70},
- motociclo_ate50:{coexistencia:20,local_geral:40,autoestrada:null,reservada:null,restante:60},
- triciclo:{coexistencia:20,local_geral:50,autoestrada:100,reservada:90,restante:80},
- ligeiro_passageiros_sem:{coexistencia:20,local_geral:50,autoestrada:120,reservada:100,restante:90},
- ligeiro_passageiros_com:{coexistencia:20,local_geral:50,autoestrada:100,reservada:80,restante:70},
- ligeiro_mercadorias_sem:{coexistencia:20,local_geral:50,autoestrada:110,reservada:90,restante:80},
- ligeiro_mercadorias_com:{coexistencia:20,local_geral:50,autoestrada:90,reservada:80,restante:70},
- pesado_passageiros_sem:{coexistencia:20,local_geral:50,autoestrada:100,reservada:90,restante:80},
- pesado_passageiros_com:{coexistencia:20,local_geral:50,autoestrada:90,reservada:90,restante:70},
- pesado_mercadorias_sem:{coexistencia:20,local_geral:50,autoestrada:90,reservada:80,restante:80},
- pesado_mercadorias_com:{coexistencia:20,local_geral:40,autoestrada:80,reservada:70,restante:70},
- trator:{coexistencia:20,local_geral:30,autoestrada:null,reservada:null,restante:40},
- maquina_agricola:{coexistencia:20,local_geral:20,autoestrada:null,reservada:null,restante:20},
- maquina_industrial:{coexistencia:20,local_geral:40,autoestrada:80,reservada:70,restante:70}
- };
- const LIGHT=new Set([
- 'motociclo_mais50_sem','motociclo_mais50_com','motociclo_ate50','triciclo',
- 'ligeiro_passageiros_sem','ligeiro_passageiros_com','ligeiro_mercadorias_sem','ligeiro_mercadorias_com'
- ]);
+  const VEHICLE_VALUES = new Set([
+    'ciclomotor',
+    'motociclo_mais50_sem','motociclo_mais50_com','motociclo_ate50','triciclo',
+    'ligeiro_passageiros_sem','ligeiro_passageiros_com',
+    'ligeiro_mercadorias_sem','ligeiro_mercadorias_com',
+    'pesado_passageiros_sem','pesado_passageiros_com',
+    'pesado_mercadorias_sem','pesado_mercadorias_com',
+    'trator','maquina_agricola','maquina_industrial'
+  ]);
 
- function prepararSelectors(){
- const v=document.getElementById('cinVeiculo');
- const r=document.getElementById('cinRegime');
- if(v && !v.dataset.v47){
- v.innerHTML=`
- <optgroup label="AUTOMÓVEIS LIGEIROS"> <option value="ligeiro_passageiros_sem">Ligeiro passageiros / misto — sem reboque</option> <option value="ligeiro_passageiros_com">Ligeiro passageiros / misto — com reboque</option> <option value="ligeiro_mercadorias_sem">Ligeiro mercadorias — sem reboque</option> <option value="ligeiro_mercadorias_com">Ligeiro mercadorias — com reboque</option> </optgroup> <optgroup label="MOTOCICLOS / TRICICLOS"> <option value="motociclo_mais50_sem">Motociclo > 50 cm³ — sem carro lateral / reboque</option> <option value="motociclo_mais50_com">Motociclo > 50 cm³ — com carro lateral / reboque</option> <option value="motociclo_ate50">Motociclo ≤ 50 cm³</option> <option value="triciclo">Triciclo</option> </optgroup> <optgroup label="CICLOMOTORES / QUADRICICLOS"> <option value="ciclomotor">Ciclomotor / quadriciclo</option> </optgroup> <optgroup label="AUTOMÓVEIS PESADOS"> <option value="pesado_passageiros_sem">Pesado passageiros — sem reboque</option> <option value="pesado_passageiros_com">Pesado passageiros — com reboque</option> <option value="pesado_mercadorias_sem">Pesado mercadorias — sem reboque / semirreboque</option> <option value="pesado_mercadorias_com">Pesado mercadorias — com reboque</option> </optgroup> <optgroup label="AGRÍCOLAS / MÁQUINAS"> <option value="trator">Trator agrícola ou florestal</option> <option value="maquina_agricola">Máquina agrícola / motocultivador / tratocarro</option> <option value="maquina_industrial">Máquina industrial</option> </optgroup>`;
- v.dataset.v47='1';
- if(!LIMITES[v.value])v.value='ligeiro_passageiros_sem';
- }
- if(r && !r.dataset.v47){
- r.innerHTML=`
- <optgroup label="LIMITES GERAIS — ART. 27.º"> <option value="coexistencia">Zona De Coexistência</option> <option value="local_geral">Dentro Da Localidade — Outras Zonas</option> <option value="autoestrada">Autoestrada — Limite Geral</option> <option value="reservada">Via Reservada A Automóveis E Motociclos — Limite Geral</option> <option value="restante">Restantes Vias Públicas — Limite Geral</option> </optgroup> <optgroup label="LIMITES ESPECIAIS / ENTRE PLACAS — ART. 28.º"> <option value="local_placas">Dentro Da Localidade — Entre Placas / Limite Sinalizado</option> <option value="fora_placas">Fora Da Localidade — Entre Placas / Limite Sinalizado</option> <option value="auto_placas">Autoestrada — Entre Placas / Limite Sinalizado</option> <option value="especial">Limite Especial — Local / Veículo / Condutor</option> </optgroup> <optgroup label="MANUAL"> <option value="personalizado">Velocidade Personalizada</option> </optgroup>`;
- r.dataset.v47='1';
- if(!r.value)r.value='autoestrada';
- }
- }
+  function prepararSelectors(){
+    const veiculo=document.getElementById('cinVeiculo');
+    const regime=document.getElementById('cinRegime');
 
- function ajuda(){
- const r=document.getElementById('cinRegime');
- if(!r)return;
- let h=document.getElementById('cinV47Help');
- if(!h){h=document.createElement('em');h.id='cinV47Help';h.className='cin-v47-help';r.parentElement.appendChild(h)}
- const lim=document.getElementById('cinLimite');
- const wrap=lim?.closest('.cin-limit-wrap');
- const lab=r.closest('label');
- const special=['local_placas','fora_placas','auto_placas','especial','personalizado'].includes(r.value);
- lab?.classList.toggle('cin-v47-special',special);
- wrap?.classList.toggle('cin-v47-special',special);
- if(r.value==='auto_placas')h.textContent='Exemplo operacional: 100 km/h. Confirme sempre o limite efetivamente sinalizado no troço.';
- else if(['local_placas','fora_placas'].includes(r.value))h.textContent='Introduza o limite indicado pela sinalização existente no local.';
- else if(r.value==='especial')h.textContent='Use quando o limite é especialmente imposto ao local, ao veículo ou ao condutor.';
- else if(r.value==='personalizado')h.textContent='Introduza manualmente o limite aplicável a esta ocorrência.';
- else h.textContent='';
- }
+    if(veiculo && !veiculo.dataset.v47){
+      veiculo.innerHTML=`
+        <optgroup label="AUTOMÓVEIS LIGEIROS">
+          <option value="ligeiro_passageiros_sem">Ligeiro passageiros / misto — sem reboque</option>
+          <option value="ligeiro_passageiros_com">Ligeiro passageiros / misto — com reboque</option>
+          <option value="ligeiro_mercadorias_sem">Ligeiro mercadorias — sem reboque</option>
+          <option value="ligeiro_mercadorias_com">Ligeiro mercadorias — com reboque</option>
+        </optgroup>
+        <optgroup label="MOTOCICLOS / TRICICLOS">
+          <option value="motociclo_mais50_sem">Motociclo > 50 cm³ — sem carro lateral / reboque</option>
+          <option value="motociclo_mais50_com">Motociclo > 50 cm³ — com carro lateral / reboque</option>
+          <option value="motociclo_ate50">Motociclo ≤ 50 cm³</option>
+          <option value="triciclo">Triciclo</option>
+        </optgroup>
+        <optgroup label="CICLOMOTORES / QUADRICICLOS">
+          <option value="ciclomotor">Ciclomotor / quadriciclo</option>
+        </optgroup>
+        <optgroup label="AUTOMÓVEIS PESADOS">
+          <option value="pesado_passageiros_sem">Pesado passageiros — sem reboque</option>
+          <option value="pesado_passageiros_com">Pesado passageiros — com reboque</option>
+          <option value="pesado_mercadorias_sem">Pesado mercadorias — sem reboque / semirreboque</option>
+          <option value="pesado_mercadorias_com">Pesado mercadorias — com reboque</option>
+        </optgroup>
+        <optgroup label="AGRÍCOLAS / MÁQUINAS">
+          <option value="trator">Trator agrícola ou florestal</option>
+          <option value="maquina_agricola">Máquina agrícola / motocultivador / tratocarro</option>
+          <option value="maquina_industrial">Máquina industrial</option>
+        </optgroup>`;
+      veiculo.dataset.v47='1';
+      if(!VEHICLE_VALUES.has(veiculo.value)) veiculo.value='ligeiro_passageiros_sem';
+    }
 
- window.cinLimitePadrao=function(){
- prepararSelectors();
- const v=document.getElementById('cinVeiculo')?.value||'ligeiro_passageiros_sem';
- const r=document.getElementById('cinRegime')?.value||'local_geral';
- if(['local_placas','fora_placas','especial','personalizado'].includes(r))return null;
- if(r==='auto_placas')return 100;
- return LIMITES[v]?.[r]??null;
- };
+    if(regime && !regime.dataset.v47){
+      regime.innerHTML=`
+        <optgroup label="LIMITES GERAIS — ART. 27.º">
+          <option value="coexistencia">Zona De Coexistência</option>
+          <option value="local_geral">Dentro Da Localidade — Outras Zonas</option>
+          <option value="autoestrada">Autoestrada — Limite Geral</option>
+          <option value="reservada">Via Reservada A Automóveis E Motociclos — Limite Geral</option>
+          <option value="restante">Restantes Vias Públicas — Limite Geral</option>
+        </optgroup>
+        <optgroup label="LIMITES ESPECIAIS / ENTRE PLACAS — ART. 28.º">
+          <option value="local_placas">Dentro Da Localidade — Entre Placas / Limite Sinalizado</option>
+          <option value="fora_placas">Fora Da Localidade — Entre Placas / Limite Sinalizado</option>
+          <option value="auto_placas">Autoestrada — Entre Placas / Limite Sinalizado</option>
+          <option value="especial">Limite Especial — Local / Veículo / Condutor</option>
+        </optgroup>
+        <optgroup label="MANUAL">
+          <option value="personalizado">Velocidade Personalizada</option>
+        </optgroup>`;
+      regime.dataset.v47='1';
+      if(!regime.value) regime.value='autoestrada';
+    }
+  }
 
- window.cinAtualizarLimite=function(){
- prepararSelectors();
- const l=document.getElementById('cinLimite');
- const fonte=document.getElementById('cinLimiteFonte');
- const label=document.getElementById('cinLimiteLabel');
- const r=document.getElementById('cinRegime')?.value||'local_geral';
- const v=document.getElementById('cinVeiculo')?.value||'ligeiro_passageiros_sem';
- if(!l){ajuda();return;}
- if(['local_placas','fora_placas','especial','personalizado'].includes(r)){
- l.dataset.manual='1';l.value='';l.placeholder='Introduzir valor';
- if(label)label.textContent=r==='personalizado'?'LIMITE PERSONALIZADO':'LIMITE SINALIZADO';
- if(fonte)fonte.textContent=r==='personalizado'?'Introduza o limite aplicável nesta sessão.':'Introduza o limite definido pela sinalização aplicável no local.';
- fonte?.classList.add('cin-v47-source-special');fonte?.classList.remove('cin-v47-source-auto');
- }else{
- const valor=LIMITES[v]?.[r];
- l.dataset.manual='0';
- if(label)label.textContent='LIMITE';
- if(r==='auto_placas'){
- l.value='100';l.placeholder='100';
- if(fonte)fonte.textContent='Referência operacional — confirme a sinalização';
- fonte?.classList.add('cin-v47-source-auto');
- }else if(valor==null){
- l.value='';l.placeholder='—';
- if(fonte)fonte.textContent='Não aplicável para este veículo';
- fonte?.classList.remove('cin-v47-source-auto');
- }else{
- l.value=String(valor);l.placeholder='km/h';
- if(fonte)fonte.textContent='Valor automático — tabela do art. 27.º CE';
- fonte?.classList.remove('cin-v47-source-auto');
- }
- fonte?.classList.remove('cin-v47-source-special');
- }
- ajuda();
- try{cinRecalcular()}catch(e){}
- };
+  function ajuda(){
+    const regime=document.getElementById('cinRegime');
+    if(!regime) return;
 
- window.cinAtualizarRegime=function(){
- prepararSelectors();
- const l=document.getElementById('cinLimite');
- if(l)l.dataset.manual='0';
- window.cinAtualizarLimite();
- try{cinGuardarSessaoOperador()}catch(e){}
- };
+    let help=document.getElementById('cinV47Help');
+    if(!help){
+      help=document.createElement('em');
+      help.id='cinV47Help';
+      help.className='cin-v47-help';
+      regime.parentElement.appendChild(help);
+    }
 
- /* Só substituímos o texto do operador. A classificação e os códigos existentes mantêm a lógica documental já presente. */
- const baseTexto=window.cinMontarTexto;
- if(typeof baseTexto==='function'){
- window.cinMontarTexto=function(){
- baseTexto();
- const ta=document.getElementById('cinTexto');
- if(!ta)return;
- const posto=(document.getElementById('cinSessaoOperadorPosto')?.value||'').trim();
- const no=(document.getElementById('cinSessaoOperadorNo')?.value||'').trim();
- const nome=(document.getElementById('cinSessaoOperadorNome')?.value||'').trim();
- if(!posto&&!no&&!nome)return;
- let operador='';
- if(posto)operador+=posto;
- if(no)operador+=(operador?' ':'')+'N.º '+no;
- if(nome)operador+=(operador?' - ':'')+nome;
- let t=ta.value||'';
- t=t.replace(/\s*Operador(?:\s+n\.º\s*[^.]+)?(?:\s+—\s*[^.]+)?(?:\s+—\s*[^.]+)?\.?\s*$/i,'');
- t=t.replace(/\s+$/,'')+' '+operador+'.';
- ta.value=t.replace(/\.\.+$/, '.');
- };
- }
+    const limit=document.getElementById('cinLimite');
+    const wrap=limit?.closest('.cin-limit-wrap');
+    const label=regime.closest('label');
+    const special=[
+      'local_placas','fora_placas','auto_placas','especial','personalizado'
+    ].includes(regime.value);
 
- /* O operador é um dado de sessão; torna claro que POSTO significa o posto hierárquico (ex.: Cabo). */
- const postoInput=document.getElementById('cinSessaoOperadorPosto');
- if(postoInput)postoInput.placeholder='Ex.: Cabo';
+    label?.classList.toggle('cin-v47-special',special);
+    wrap?.classList.toggle('cin-v47-special',special);
 
- const originalAbrir=window.abrirModulo;
- if(typeof originalAbrir==='function'){
- window.abrirModulo=function(nome,el){
- originalAbrir(nome,el);
- if(nome==='cinemometro')setTimeout(()=>{prepararSelectors();ajuda();window.cinAtualizarLimite?.();},0);
- };
- }
+    if(regime.value==='auto_placas'){
+      help.textContent='Exemplo operacional: 100 km/h. Confirme sempre o limite efetivamente sinalizado no troço.';
+    }else if(regime.value==='local_placas'||regime.value==='fora_placas'){
+      help.textContent='Introduza o limite indicado pela sinalização existente no local.';
+    }else if(regime.value==='especial'){
+      help.textContent='Use quando o limite é especialmente imposto ao local, ao veículo ou ao condutor.';
+    }else if(regime.value==='personalizado'){
+      help.textContent='Introduza manualmente o limite aplicável a esta ocorrência.';
+    }else{
+      help.textContent='';
+    }
+  }
 
- document.addEventListener('change',function(e){
- if(e.target?.id==='cinVeiculo'||e.target?.id==='cinRegime')setTimeout(()=>{prepararSelectors();ajuda()},0);
- });
- setTimeout(()=>{prepararSelectors();ajuda()},50);
+  function atualizarRegimeVisual(){
+    const regime=document.getElementById('cinRegime');
+    const limit=document.getElementById('cinLimite');
+    const wrap=limit?.closest('.cin-limit-wrap');
+    if(!regime) return;
+
+    const entrePlacas=[
+      'local_placas','fora_placas','auto_placas'
+    ].includes(regime.value);
+    const label=regime.closest('label');
+
+    label?.classList.toggle('cin-regime-between',entrePlacas);
+    wrap?.classList.toggle('cin-regime-between',entrePlacas);
+
+    const input=wrap?.querySelector('input');
+    if(input) input.classList.toggle('cin-limit-between',regime.value==='auto_placas');
+  }
+
+  // Handler usado pelo seletor de veículo na interface.
+  // O cálculo efetivo pertence ao runtime documental v61, definido mais abaixo.
+  window.cinAtualizarRegime=function(){
+    prepararSelectors();
+    const limit=document.getElementById('cinLimite');
+    if(limit) limit.dataset.manual='0';
+    if(typeof window.cinAtualizarLimite==='function') window.cinAtualizarLimite();
+    try{cinGuardarSessaoOperador();}catch(_){}
+  };
+
+  document.addEventListener('change',function(event){
+    const id=event.target?.id;
+    if(id==='cinVeiculo'||id==='cinRegime'){
+      setTimeout(function(){
+        prepararSelectors();
+        ajuda();
+      },0);
+    }
+    if(id==='cinRegime') setTimeout(atualizarRegimeVisual,0);
+  });
+
+  setTimeout(function(){
+    prepararSelectors();
+    ajuda();
+    atualizarRegimeVisual();
+  },50);
 })();
 </script>    
   <style id="verix-css-batch-007">.cin-ema-topbar{
@@ -11446,59 +11445,7 @@ body.cinemometro-page-active{
  try{cinV44AtualizarRegimeVisual();}catch(e){}
  },0);
 })();
-</script>\n\n<!-- ===== v45 — ENTRE PLACAS + FORMATO OPERADOR ===== -->\n<script>
-(function(){
- // Entre placas: classifica pelo excesso relativamente ao limite sinalizado.
- // Os códigos abaixo são os que constam da ficha operacional M1 HP2 "Entre Placas" fornecida.
- const _v44Class=window.cinClassificarExcesso;
- window.cinClassificarExcesso=function(excesso){
- const r=document.getElementById('cinRegime')?.value||'local_geral';
- if(['local_placas','fora_placas','auto_placas'].includes(r)){
- const grupo=typeof cinGrupoVeiculoV42==='function'?cinGrupoVeiculoV42():'ligeiros';
- const ligeiro=grupo==='ligeiros';
- const limGrave=ligeiro?30:20;
- const limMuito=ligeiro?60:40;
- const limTopo=ligeiro?80:60;
- if(excesso<=limGrave)return {gravidade:'Leve',coima:'60€ a 300€',pontos:'—',inibicao:'—',faixa:'leve'};
- if(excesso<=limMuito)return {gravidade:'Grave',coima:'120€ a 600€',pontos:'2',inibicao:'1 mês a 1 ano',faixa:'grave'};
- if(excesso<=limTopo)return {gravidade:'Muito Grave',coima:'300€ a 1500€',pontos:'4',inibicao:'2 meses a 2 anos',faixa:'muito'};
- return {gravidade:'Muito Grave',coima:'500€ a 2500€',pontos:'4',inibicao:'2 meses a 2 anos',faixa:'topo'};
- }
- return typeof _v44Class==='function'?_v44Class(excesso):null;
- };
-
- const _v44Code=window.cinCodigoOperacional;
- window.cinCodigoOperacional=function(classificacao){
- const r=document.getElementById('cinRegime')?.value||'local_geral';
- if(['local_placas','fora_placas','auto_placas'].includes(r)){
- return ({leve:'1860280110',grave:'2860280111',muito:'3860280112',topo:'3860280113'})[classificacao?.faixa]||'—';
- }
- return typeof _v44Code==='function'?_v44Code(classificacao):'—';
- };
-
- // Formato do operador: "Cabo N.º 2230453 - Luis Ferraz."
- const _v44Texto=window.cinMontarTexto;
- window.cinMontarTexto=function(){
- if(typeof _v44Texto!=='function')return;
- _v44Texto();
- const ta=document.getElementById('cinTexto'); if(!ta)return;
- let t=ta.value||'';
- const no=(document.getElementById('cinSessaoOperadorNo')?.value||'').trim();
- const nome=(document.getElementById('cinSessaoOperadorNome')?.value||'').trim();
- const posto=(document.getElementById('cinSessaoOperadorPosto')?.value||'').trim();
- const partes=[];
- if(posto)partes.push(posto);
- if(no)partes.push('N.º '+no);
- let operador=partes.join(' ');
- if(nome)operador+=(operador?' - ':'')+nome;
- if(!operador)return;
- const re=/Operador(?:\s+n\.º\s*[^—.]+)?(?:\s+—\s*[^.]+)?(?:\s+—\s*[^.]+)?\.?$/;
- if(re.test(t))t=t.replace(re,operador+'.');
- else t=t.replace(/\s*$/,'')+' '+operador+'.';
- ta.value=t;
- };
-})();
-</script>
+</script>\n\n<!-- ===== v45 — ENTRE PLACAS + FORMATO OPERADOR ===== -->\n
 
 <style id="cin-v44-ajustes">\n/* Dropdown nativo: o menu aberto tem de continuar legível no Windows/Chromium. */\n.cin-session-operator-fields select{\n color-scheme:light!important;\n}\n.cin-session-operator-fields select option{\n background:#f2f5f7!important;\n color:#10232c!important;\n font-weight:700!important;\n}\n.cin-session-operator-fields select optgroup{\n background:#dce8ec!important;\n color:#164a63!important;\n font-weight:900!important;\n}\n.cin-session-operator-fields select option:checked{\n background:#176fba!important;\n color:#fff!important;\n}\n.cin-session-operator-fields select option[disabled]{\n color:#687b84!important;\n}\n\n/* Ajuda curta para quem está a operar o módulo pela primeira vez. */\n.cin-regime-help{\n display:block!important;\n margin-top:2px!important;\n color:#6b8a95!important;\n font-style:normal!important;\n font-size:5.5px!important;\n line-height:1.2!important;\n white-space:nowrap!important;\n overflow:hidden!important;\n text-overflow:ellipsis!important;\n}\n.cin-regime-between{\n border-color:#b77c1b!important;\n box-shadow:0 0 0 1px rgba(224,165,43,.08), inset 0 0 15px rgba(224,165,43,.04);\n}\n.cin-regime-between select{\n border-color:#a77722!important;\n background:linear-gradient(180deg,#201a0b,#0d1216)!important;\n}\n\n/* Pequena etiqueta no limite automático quando é Autoestrada entre placas. */\n.cin-limit-between{\n color:#ffd36a!important;\n}\n</style>
 <script id="cin-v55-help-sync">
