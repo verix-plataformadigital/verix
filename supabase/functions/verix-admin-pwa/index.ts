@@ -4,19 +4,15 @@ const UPSTREAM_ROOT = "https://verix-plataformadigital.github.io/verix/admin/";
 const FUNCTION_PREFIX = "/functions/v1/verix-admin-pwa/";
 const MANIFEST_HREF = "./manifest.webmanifest?v=verix-admin-origin-1";
 
-const FILES = new Map<string, { type: string }>([
+// Only expose files that the secure release actually produces.
+// The Admin HTML and manifest live in dist/admin; the shared policy and icon
+// are produced one directory above, so their upstream paths are explicit.
+const FILES = new Map<string, { type: string; upstreamPath?: string }>([
   ["index.html", { type: "text/html; charset=utf-8" }],
   ["manifest.webmanifest", { type: "application/manifest+json; charset=utf-8" }],
   ["sw.js", { type: "text/javascript; charset=utf-8" }],
-  ["verix-presence-v1.js", { type: "text/javascript; charset=utf-8" }],
-  ["AI-ACCESS-POLICY.md", { type: "text/plain; charset=utf-8" }],
-  ["assets/admin-icon.svg", { type: "image/svg+xml" }],
-  ["assets/admin-icon-192.png", { type: "image/png" }],
-  ["assets/admin-icon-512.png", { type: "image/png" }],
-  ["assets/icon-32.png", { type: "image/png" }],
-  ["assets/icon-192.png", { type: "image/png" }],
-  ["assets/icon-512.png", { type: "image/png" }],
-  ["assets/verix-emblem.svg", { type: "image/svg+xml" }]
+  ["AI-ACCESS-POLICY.md", { type: "text/plain; charset=utf-8", upstreamPath: "../AI-ACCESS-POLICY.md" }],
+  ["assets/admin-icon.svg", { type: "image/svg+xml", upstreamPath: "../assets/admin-icon.svg" }]
 ]);
 
 const RESPONSE_HEADERS = {
@@ -42,7 +38,6 @@ function rewriteHtml(input: string): string {
   let html = input
     .replace(/<link\b[^>]*\brel=["']manifest["'][^>]*>\s*/gi, "")
     .replaceAll("../assets/", "./assets/")
-    .replaceAll("../verix-presence-v1.js", "./verix-presence-v1.js")
     .replaceAll("../AI-ACCESS-POLICY.md", "./AI-ACCESS-POLICY.md");
   if (!/<\/head>/i.test(html)) throw new Error("Admin HTML is missing its closing head element");
   html = html.replace(
@@ -114,7 +109,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (!asset) return jsonError("Not found", 404);
 
   try {
-    const upstream = await fetch(UPSTREAM_ROOT + relativePath, {
+    const upstreamUrl = new URL(asset.upstreamPath ?? relativePath, UPSTREAM_ROOT);
+    const upstream = await fetch(upstreamUrl, {
       method: "GET",
       cache: "no-store",
       headers: { "Cache-Control": "no-cache" }
