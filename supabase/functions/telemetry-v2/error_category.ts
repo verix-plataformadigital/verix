@@ -70,12 +70,17 @@ export function normalizeErrorCategory(metadata: unknown): string {
   };
   const canonical = aliases[normalized] || normalized;
   if (ALLOWED_ERROR_CATEGORIES.has(canonical)) return canonical;
-  // Preserve new, sanitized diagnostic categories from the client instead of
-  // collapsing them into the unhelpful "other" bucket.
-  if (/^(?:http|security_auth|upstream|proxy|relay|asf|graphql|transport|network|timeout|invalid|parse|rate|client_token|gate)_[a-z0-9_]{1,35}$/.test(normalized)) {
-    return normalized;
+  // Preserve only categories explicitly approved above. Arbitrary client text
+  // must never become a category, even when it starts with a known prefix:
+  // diagnostics may contain matrícula, query fragments or transport details.
+  // HTTP status codes are the only open family and are reduced to bounded buckets.
+  if (/^http_5[0-9]{2}$/.test(canonical)) {
+    return ["http_502", "http_503", "http_504"].includes(canonical)
+      ? canonical
+      : "http_5xx";
   }
-  if (/^http_5[0-9]{2}$/.test(normalized)) return normalized === "http_502" || normalized === "http_503" || normalized === "http_504" ? normalized : "http_5xx";
-  if (/^http_4[0-9]{2}$/.test(normalized)) return normalized === "http_429" ? "http_429" : "http_4xx";
+  if (/^http_4[0-9]{2}$/.test(canonical)) {
+    return canonical === "http_429" ? "http_429" : "http_4xx";
+  }
   return "other";
 }
