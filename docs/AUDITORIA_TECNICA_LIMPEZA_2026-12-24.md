@@ -186,9 +186,13 @@ Foi introduzido `request_body.ts` para ler o stream uma única vez, rejeitar ant
 
 Foi acrescentado `request_body_test.ts` com quatro cenários: objeto válido, rejeição antecipada por `Content-Length`, excesso real no stream sem cabeçalho e JSON inválido/não-objeto. O workflow `asf-pacing-validation.yml` executa agora o type-check dos três ficheiros e os testes do parser.
 
-Estado observado no CI desta revisão:
+Estado observado no CI para o código desta revisão (commit `4911d5139a85d497a80924dce09769a258f344ec`):
 - `ASF No-Queue Validation`: passou, incluindo type-check e quatro testes do parser.
-- `VÉRIX Security Audit` e `Admin telemetry v3 tests`: executados na revisão anterior; ambos passaram após a correção da validação dos marcadores. A revisão atual tem execuções próprias em curso no momento desta adenda.
+- `VÉRIX Security Audit`: passou, incluindo build segura, validação dos assets PWA, estrutura HTML e markers.
+- `Admin telemetry v3 tests`: passou, incluindo type-check e testes de autenticação/CORS/resposta.
+- `npm audit --audit-level=high`: zero vulnerabilidades reportadas nessa execução.
+
+Os commits que se seguiram (`07b52f5` e `0ab0b7c`) alteraram apenas documentação, não o código validado por estes workflows.
 
 ### 10.3 Observações sobre o runtime JavaScript
 
@@ -237,3 +241,11 @@ Isto não certifica o histórico Git nem todos os ficheiros/migrações, e não 
 - npm CLI — `npm ci`: exige uma lockfile, falha se a lockfile não corresponder ao `package.json` e não altera as lockfiles durante a instalação: https://docs.npmjs.com/cli/v11/commands/npm-ci/
 - GitHub Docs — disponibilidade do GitHub Pages em repositórios públicos/privados e publicação pública do site: https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages
 - GitHub Docs — consequências da alteração de visibilidade do repositório: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility
+
+### 10.6 Limitação de abuso no relay ASF — decisão de produto pendente
+
+O Gate aplica um limite de emissão de 60 tokens por IP em 60 segundos, usando a RPC de rate-limit quando disponível e um fallback por instância quando a base de dados está indisponível. O token emitido é válido durante 15 minutos. O endpoint `asf-proxy-v1` valida assinatura, origem, build e instalação, mas não consome um limite de consultas por token/instalação nem um limite próprio por IP.
+
+A aplicação cliente contém comentários explícitos de que não deve impor uma quota artificial do VÉRIX por minuto, que permite consultas ASF em paralelo e que respeita respostas HTTP 429 da ASF sem contorná-las automaticamente. Assim, a ausência de quota no relay é compatível com a política operacional documentada no cliente, não devendo ser corrigida com um valor arbitrário nesta limpeza.
+
+**Classificação: risco de abuso/consumo, com trade-off operacional conhecido.** A emissão limitada de tokens não equivale a limitar as consultas feitas com um token válido. Uma eventual quota server-side deve ser decidida separadamente, com valor, janela, chave (instalação/IP), comportamento em falha da base de dados e mensagem 429 definidos. Esta PR não adiciona fila global nem quota nova.
