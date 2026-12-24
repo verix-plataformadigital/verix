@@ -52,82 +52,22 @@ body.vx-mobile-mode .vx-scroll-x{
   overflow-x:auto!important;
   -webkit-overflow-scrolling:touch;
 }
-#vxMobileBar{
-  position:fixed;
-  left:0;
-  right:0;
-  bottom:0;
-  z-index:2147483000;
-  min-height:var(--vx-mobile-bar);
-  padding:7px max(10px,var(--vx-safe-left,0px)) calc(7px + var(--vx-safe-bottom));
-  display:none;
-  gap:6px;
-  align-items:stretch;
-  justify-content:space-around;
-  background:rgba(7,12,16,.96);
-  border-top:1px solid rgba(255,255,255,.12);
-  backdrop-filter:blur(16px);
-  -webkit-backdrop-filter:blur(16px);
-}
-#vxMobileBar button{
-  flex:1 1 0;
-  min-width:0;
-  min-height:48px;
-  border:0;
-  border-radius:12px;
-  background:transparent;
-  color:#cbd5d9;
-  font:800 11px/1.15 Arial,Helvetica,sans-serif;
-  padding:7px 4px;
-}
-#vxMobileBar button:active{transform:scale(.98);background:rgba(255,255,255,.08)}
-#vxMobileBar button.vx-active{background:rgba(0,166,183,.18);color:#fff}
-#vxMobileBar .vx-icon{display:block;font-size:17px;line-height:18px;margin-bottom:2px}
-#vxMobileTop{
-  position:fixed;
-  left:0;
-  right:0;
-  top:0;
-  z-index:2147482999;
-  display:none;
-  align-items:center;
-  gap:8px;
-  padding:calc(7px + var(--vx-safe-top)) 10px 7px;
-  min-height:52px;
-  background:rgba(7,12,16,.94);
-  border-bottom:1px solid rgba(255,255,255,.10);
-  backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);
-}
-#vxMobileTop .vx-brand{
-  flex:1;
-  min-width:0;
-  font:950 15px/1 Arial,Helvetica,sans-serif;
-  letter-spacing:2px;
-  color:#fff;
-}
-#vxMobileTop .vx-brand b{color:#66dbe9}
-#vxMobileTop button{
-  min-width:44px;
-  min-height:44px;
-  border:1px solid rgba(255,255,255,.12);
-  background:rgba(255,255,255,.05);
-  color:#fff;
-  border-radius:11px;
-  font-size:18px;
-}
-body.vx-mobile-mode .vx-hide-mobile{display:none!important}
-body.vx-mobile-mode .vx-full-mobile{width:100%!important;max-width:100%!important}
+
+
+
+
+
+
+
+
+
+
+
 @media (max-width:767px){
-  html,body,body.vx-mobile-mode{
-    height:auto!important;
-    min-height:100%!important;
-    overflow-x:hidden!important;
-    overflow-y:auto!important;
-  }
+  
 
   body.vx-mobile-mode{
-    padding:58px 0 calc(76px + env(safe-area-inset-bottom,0px))!important;
+    padding:calc(8px + env(safe-area-inset-top,0px)) 0 calc(12px + env(safe-area-inset-bottom,0px))!important;
   }
 
   /* Header operacional: deixa de ser um painel desktop de 104px com posições absolutas. */
@@ -176,9 +116,7 @@ body.vx-mobile-mode .vx-full-mobile{width:100%!important;max-width:100%!importan
   body.vx-mobile-mode .command .field label{
     align-self:center!important;font-size:9px!important;
   }
-  body.vx-mobile-mode .command .field input{
-    width:100%!important;height:44px!important;
-  }
+  
   body.vx-mobile-mode .command .consult{
     width:100%!important;height:46px!important;
   }
@@ -265,10 +203,8 @@ body.vx-mobile-mode .vx-full-mobile{width:100%!important;max-width:100%!importan
   body.vx-mobile-mode .main .insurance{display:block!important;grid-column:1/-1!important;}
 }
 @media (max-width:767px){
-  body.vx-mobile-mode{
-    padding-top:58px!important;
-  }
-  #vxMobileTop,#vxMobileBar{display:flex}
+  
+  
   body.vx-mobile-mode :is(main,section,article,aside,nav,.main,.shell,.content,.container,.wrap,.workspace,.panel,.card,.modal,.dialog,.grid,.toolbar,.topbar,.form-row,.row,.columns){
     max-width:100%!important;
   }
@@ -332,21 +268,13 @@ body.vx-mobile-mode .vx-full-mobile{width:100%!important;max-width:100%!importan
     min-height:100%!important;height:auto!important;
   }
   body.vx-mobile-mode{
-    padding-top:calc(58px + env(safe-area-inset-top,0px))!important;
-    padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;
+    padding-top:calc(8px + env(safe-area-inset-top,0px))!important;
+    padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;
   }
-  #vxMobileTop{
-    min-height:calc(54px + env(safe-area-inset-top,0px));
-    padding-top:calc(5px + env(safe-area-inset-top,0px));
-    padding-bottom:5px;
-  }
-  #vxMobileBar{
-    padding-left:max(7px,env(safe-area-inset-left,0px));
-    padding-right:max(7px,env(safe-area-inset-right,0px));
-    gap:3px;
-  }
-  #vxMobileBar button{font-size:10px;padding:5px 2px;border-radius:9px}
-  #vxMobileBar .vx-icon{font-size:16px}
+  
+  
+  
+  
   body.vx-mobile-mode .command{
     display:flex!important;flex-direction:column!important;align-items:stretch!important;
     gap:7px!important;padding:8px 9px 10px!important;
@@ -458,10 +386,10 @@ html.vx-handheld,html.vx-handheld body,html.vx-handheld body.vx-mobile-mode{
   overflow-x:hidden!important;overflow-y:auto!important;
 }
 html.vx-handheld body.vx-mobile-mode{
-  padding-top:calc(58px + env(safe-area-inset-top,0px))!important;
-  padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;
+  padding-top:calc(8px + env(safe-area-inset-top,0px))!important;
+  padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;
 }
-html.vx-handheld #vxMobileTop,html.vx-handheld #vxMobileBar{display:flex!important}
+
 html.vx-handheld body.vx-mobile-mode .command{
   position:relative!important;inset:auto!important;transform:none!important;
   display:flex!important;flex-direction:column!important;align-items:stretch!important;
@@ -530,7 +458,7 @@ html.vx-handheld body.vx-mobile-mode .vx-home-main{
 }
 html.vx-handheld body.vx-mobile-mode .vx-home-primary-grid,
 html.vx-handheld body.vx-mobile-mode .vx-home-secondary-grid{grid-template-columns:minmax(0,1fr)!important}
-html.vx-handheld body.vx-mobile-mode .vx-mobile-drawer{display:block!important}
+
 
 
 /* Startup recovery and initial notice layout for handheld browsers. */
