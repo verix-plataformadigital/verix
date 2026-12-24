@@ -75,6 +75,9 @@ jobs:
           VERIX_CACHE_VERSION: "1.5-cache-20261224-asf-service-notice" # Refresh the application entry URL for this release.
         run: npm run build:secure
 
+      - name: Verify Admin PWA upstream asset map
+        run: node tools/verify-admin-pwa-assets.mjs
+
       - name: Verify secure build
         shell: bash
         run: |
