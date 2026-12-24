@@ -39,6 +39,9 @@ jobs:
       - name: Verify ASF client security headers and relay CORS
         run: node tools/verify-asf-client-security-headers.mjs
 
+      - name: Verify internal Gate RPC permissions
+        run: node tools/verify-internal-rpc-security.mjs
+
       - name: Verify patched Vercel configuration dependency
         run: npm ls @vercel/cli-config zod --all
 
