@@ -186,13 +186,14 @@ Foi introduzido `request_body.ts` para ler o stream uma única vez, rejeitar ant
 
 Foi acrescentado `request_body_test.ts` com quatro cenários: objeto válido, rejeição antecipada por `Content-Length`, excesso real no stream sem cabeçalho e JSON inválido/não-objeto. O workflow `asf-pacing-validation.yml` executa agora o type-check dos três ficheiros e os testes do parser.
 
-Estado observado no CI para o código desta revisão (commit `4911d5139a85d497a80924dce09769a258f344ec`):
-- `ASF No-Queue Validation`: passou, incluindo type-check e quatro testes do parser.
-- `VÉRIX Security Audit`: passou, incluindo build segura, validação dos assets PWA, estrutura HTML e markers.
-- `Admin telemetry v3 tests`: passou, incluindo type-check e testes de autenticação/CORS/resposta.
-- `npm audit --audit-level=high`: zero vulnerabilidades reportadas nessa execução.
+Estado observado no CI para a revisão `b87f62e530e9cac16a69dab8aeb4ffd48c0884f0`:
+- `ASF No-Queue Validation`: sucesso, incluindo type-check, parser limitado e testes ASF.
+- `VÉRIX Security Audit`: sucesso, incluindo build segura, mapa de recursos PWA, estrutura HTML, marcadores de segurança, contrato de headers ASF e permissões RPC.
+- `Admin telemetry v3 tests`: sucesso, incluindo type-check e testes de autenticação/CORS/resposta e categorias de telemetria.
+- `Telemetry Integrity`: sucesso, incluindo type-check, testes unitários e contrato de integridade.
+- `npm audit --audit-level=high`: zero vulnerabilidades reportadas na execução do workflow de segurança.
 
-Os commits que se seguiram (`07b52f5` e `0ab0b7c`) alteraram apenas documentação, não o código validado por estes workflows.
+Os quatro workflows foram concluídos com sucesso no mesmo head SHA. Isto valida os testes automatizados executados, não substitui testes end-to-end reais do browser/Windows/ASF/IMT.
 
 ### 10.3 Observações sobre o runtime JavaScript
 
@@ -276,7 +277,7 @@ O validador `tools/verify-edge-function-config.mjs` valida deliberadamente apena
 Foi feita comparação do conteúdo implantado com o código de `main` (antes das alterações desta PR). Foram detetadas divergências em três das oito funções:
 - `verix-gate-v1`: a versão implantada usa exclusivamente `SUPABASE_SERVICE_ROLE_KEY` ao chamar `verix2_is_build_authorized`; o código-fonte antigo tentava usar `SUPABASE_ANON_KEY`/`SUPABASE_PUBLISHABLE_KEY` primeiro. A base de dados já restringe a execução desta RPC a `service_role`. O código da branch foi alinhado com o contrato implantado.
 - `admin-auth-v2`: a versão implantada usa um timeout curto de 2 segundos e fallback local restrito a 5 tentativas por 5 minutos quando a base de dados está indisponível. O código-fonte antigo continha retries com esperas de 1/2/4 segundos, timeout de 8 segundos e dois mecanismos locais de fallback. A origem foi alinhada com a versão implantada, removendo a duplicação e preservando o fallback mais restritivo.
-- `telemetry-v2`: a versão implantada incluía categorias de erro e canonicalização mais completas do que o ficheiro `error_category.ts` versionado. A lista e normalização foram alinhadas com a versão implantada; o desvio de um argumento no `index.ts` também foi sincronizado.
+- `telemetry-v2`: a versão implantada incluía categorias de erro e canonicalização mais completas do que o ficheiro `error_category.ts` versionado. A lista e normalização foram alinhadas inicialmente com a versão implantada; a revisão de segurança seguinte removeu a aceitação genérica de qualquer texto com prefixos como `timeout_` ou `relay_`, mantendo uma allowlist explícita e buckets limitados para HTTP desconhecido. O desvio de um argumento no `index.ts` também foi sincronizado.
 
 Foi acrescentado ao repositório o `deno.json` vazio que acompanha `admin-auth-v2` no deployment. As cinco funções restantes coincidiam com o código de `main` na comparação efetuada.
 
