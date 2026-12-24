@@ -8,12 +8,6 @@ const mobileAdapter = read("verix-mobile.js");
 
 const appMarkupAndScripts = app.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "");
 const adminMarkupAndScripts = admin.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "");
-const runtimeSource = [
-  appMarkupAndScripts,
-  adminMarkupAndScripts,
-  mobileAdapter
-].join("\n");
-
 const cssSources = [
   { file: "verix-mobile.css", css: read("verix-mobile.css"), order: -1 },
   { file: "verix-app.html", css: null, order: 0 },
@@ -321,6 +315,30 @@ const deadCascadeRules = [
   ...collectFullyOverridden(adminRules)
 ];
 
+function collectFullyOverriddenDeclarations(rules) {
+  const redundant = [];
+  for (const rule of rules) {
+    for (const declaration of rule.declarations) {
+      if (rule.selectors.length > 0 && rule.selectors.every((selector) =>
+        isOverridden(rule, selector, declaration, rules)
+      )) {
+        redundant.push({
+          source: rule.source,
+          block: rule.block,
+          selector: rule.selector,
+          property: declaration.prop
+        });
+      }
+    }
+  }
+  return redundant;
+}
+
+const deadCascadeDeclarations = [
+  ...collectFullyOverriddenDeclarations(appCascadeRules),
+  ...collectFullyOverriddenDeclarations(adminRules)
+];
+
 const retiredSelectors = [
   "#vxMobileTop",
   "#vxMobileBar",
@@ -371,6 +389,15 @@ if (deadCascadeRules.length) {
   );
   throw new Error(
     `Fully superseded CSS rules remain (${deadCascadeRules.length}):\n${examples.join("\n")}`
+  );
+}
+
+if (deadCascadeDeclarations.length) {
+  const examples = deadCascadeDeclarations.slice(0, 12).map((entry) =>
+    `${entry.source} [${entry.block}] ${entry.selector} — ${entry.property}`
+  );
+  throw new Error(
+    `Superseded CSS declarations remain (${deadCascadeDeclarations.length}):\\n${examples.join("\\n")}`
   );
 }
 
