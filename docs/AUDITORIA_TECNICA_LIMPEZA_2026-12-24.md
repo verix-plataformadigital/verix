@@ -1,0 +1,136 @@
+# Auditoria técnica inicial — VÉRIX
+Data: 2026-12-24
+Branch: audit/cleanup-2026-12-24
+Âmbito: inspeção estática do repositório, fluxo de build e dependências declaradas. Não é uma certificação funcional nem substitui testes em browser, WebView2 e ambiente Supabase.
+
+## 1. Resumo executivo
+
+O repositório apresenta sinais materiais de dívida técnica no cliente web, sobretudo no monólito `verix-app.html` e na cascata CSS. O principal risco de uma limpeza agressiva é remover código que parece antigo, mas continua a ser necessário por ordem de execução, compatibilidade, seletores JavaScript, publicação ou integrações externas.
+
+A auditoria foi isolada numa branch. Não foram removidos ficheiros, funções, tabelas, migrações ou endpoints nesta fase porque a inspeção estática ainda não demonstra, com segurança suficiente, que algum desses componentes está sem consumidores em produção.
+
+## 2. Medições observadas no código-fonte
+
+| Indicador | Medição |
+|---|---:|
+| `verix-app.html` | 1.333.021 caracteres |
+| Linhas de `verix-app.html` | 20.639 |
+| Blocos `<style>` no HTML | 58 |
+| Blocos `<script>` no HTML | 44 |
+| Conteúdo CSS inline | 685.641 caracteres |
+| Conteúdo JavaScript inline | 614.404 caracteres |
+| Ocorrências de `!important` no HTML | 9.518 |
+| `verix-depth-ui.css` | 97.327 caracteres |
+| `verix-mobile.css` | 26.777 caracteres |
+| `verix-mobile-final.css` | 26.692 caracteres |
+| `verix-mobile.js` | 4.021 caracteres |
+
+Nota: estas medições são da árvore da branch e podem diferir do artefacto final. O construtor injeta `verix-depth-ui.css` e `verix-mobile-final.css` no HTML antes da publicação. Portanto, o HTML de produção fica maior do que o ficheiro-fonte principal.
+
+## 3. Arquitetura e componentes que devem ser preservados
+
+O mapa de arquitetura do próprio projeto identifica os seguintes componentes como operacionais:
+
+- Entrada: `index.html`.
+- Aplicação principal: `verix-app.html`.
+- Compatibilidade de entrada móvel: `verix-mobile.html`.
+- Adaptador móvel: `verix-mobile.js` e `verix-mobile.css`.
+- CSS visual injetado no build: `verix-depth-ui.css` e `verix-mobile-final.css`.
+- Administração: `admin_v2.html`, `admin.webmanifest`, `sw.js`, `assets/admin-icon.svg` e `AI-ACCESS-POLICY.md`.
+- Gate de build e autorização: `verix-gate-v1`.
+- Relay ASF: `asf-proxy-v1`.
+- Telemetria: `telemetry-v2`.
+- Administração/estatísticas: `admin-auth-v2`, `stats-v2`, `hourly-history-v2`, `admin-telemetry-v3`.
+- Host portátil Windows: `windows/VerixPortable/`.
+- Migrações: `supabase/migrations/`.
+
+Estes componentes estão referenciados na documentação de arquitetura e/ou no processo de build. Não devem ser classificados como mortos sem análise dos consumidores e validação de produção.
+
+## 4. Problemas técnicos encontrados
+
+### P1 — Monólito e patches de JavaScript acumulados
+
+O HTML contém 44 blocos de script. O maior bloco anónimo tem aproximadamente 431.690 caracteres. Existem muitos identificadores versionados (por exemplo, famílias `v112`, `v140`, `v193`, `v195`) que sugerem evolução por patches sucessivos.
+
+Risco: ordem de execução e dependências implícitas entre blocos. Um script aparentemente antigo pode instalar handlers, corrigir um estado ou substituir uma função definida antes.
+
+Ação recomendada: criar um grafo de dependências dos scripts, identificar símbolos globais, listeners, timers, chamadas por string, atributos `onclick` e referências indiretas. Só depois consolidar em módulos por domínio funcional.
+
+### P2 — Cascata CSS excessivamente complexa
+
+O HTML contém 9.518 ocorrências de `!important`. Os três ficheiros CSS externos totalizam cerca de 150,8 KB e o construtor injeta dois deles no HTML final. A folha `verix-depth-ui.css` contém 1.409 ocorrências de `!important`; as folhas mobile e mobile-final contêm 508 e 496.
+
+A contagem de seletores repetidos confirma sobreposição, mas não prova redundância: a ordem da cascata e as media queries podem alterar o resultado. A remoção mecânica de regras repetidas não é segura.
+
+Ação recomendada: capturar estilos computados e screenshots de referência por ecrã/estado; agrupar CSS por componente; resolver conflitos com especificidade normal; consolidar apenas após comparação visual e funcional.
+
+### P3 — Pipeline de build é parte da aplicação
+
+`tools/build-secure-release.mjs` não é um mero empacotador. Atualiza BUILD_ID e cache, substitui o bootstrap mobile, injeta CSS, obfusca scripts e valida runtimes. O workflow de publicação exige marcadores e valida estrutura HTML.
+
+Risco: alterar ou remover um bloco sem atualizar o construtor pode produzir uma build que compila, mas não inicia corretamente, ou uma build que não é autorizada pelo Gate.
+
+Ação recomendada: manter testes de invariantes para Gate, telemetria, arranque, navegação mobile, CSS injetado e manifesto administrativo.
+
+### P4 — Dependências de backend e migrações
+
+As funções Supabase e as migrações representam contratos persistentes. A documentação refere expressamente que as tabelas/funções antigas ficam congeladas até existir migração de retirada explícita.
+
+Risco: apagar uma migração histórica não reduz a aplicação publicada e pode destruir a capacidade de reconstruir ou auditar o esquema. Apagar uma função sem verificar cron jobs, RPCs, clientes externos e deployments também pode interromper serviços.
+
+Ação recomendada: inventariar chamadas HTTP, RPCs, triggers, cron jobs, grants, políticas RLS, tabelas, views e consumidores externos antes de qualquer desativação.
+
+## 5. Componentes que não devem ser apagados por aparência
+
+- `supabase/migrations/`: histórico imutável de evolução do esquema; não é código entregue ao browser.
+- `backups/`: preservar até confirmar que existe cópia íntegra e recuperável noutro local. A sua remoção não reduz o bundle de produção.
+- `verix-mobile.html`: a entrada principal encaminha dispositivos móveis para este URL; o ficheiro redireciona para a aplicação com parâmetro mobile.
+- `verix-mobile-final.css` e `verix-depth-ui.css`: são lidos e injetados pelo construtor, mesmo não sendo referenciados por uma tag link no HTML-fonte.
+- `verix-presence-v1.mjs`: não classificar como morto sem rastrear o endpoint Admin/PWA e o seu consumidor.
+- `admin_v2.html`, manifest, service worker, ícone e política: necessários ao bundle administrativo segundo as verificações de build.
+
+## 6. Plano de limpeza seguro
+
+### Fase A — Baseline e inventário
+1. Guardar o commit de referência e o artefacto de produção.
+2. Extrair inventário de IDs HTML, funções globais, listeners, timers, selectors, classes e atributos inline.
+3. Mapear chamadas entre cliente, Edge Functions, RPCs, tabelas, triggers e cron jobs.
+4. Capturar screenshots e testes de comportamento dos módulos.
+
+### Fase B — Dead code comprovado
+1. Identificar ficheiros não incluídos no build, sem referências e sem consumers externos.
+2. Identificar funções e listeners sem referências estáticas ou dinâmicas.
+3. Confirmar por telemetria e testes que não são acionados em runtime.
+4. Remover em lotes pequenos, com um commit por domínio e rollback simples.
+
+### Fase C — Refatoração estrutural
+1. Separar módulos de consulta ASF, IMT, cinemómetro, legislação, histórico, configurações e telemetria.
+2. Remover patches substituídos, mantendo uma única implementação por funcionalidade.
+3. Consolidar CSS por componente e breakpoint.
+4. Reduzir o uso de `!important` apenas quando a cascata equivalente estiver provada.
+
+### Fase D — Validação e publicação
+1. Build limpo com Node 22 e dependências bloqueadas pelo lockfile.
+2. Verificação de sintaxe de todos os scripts.
+3. Testes unitários e de integração das Edge Functions.
+4. Testes de browser desktop, mobile e WebView2.
+5. Testes reais de Gate, ASF, IMT, telemetria e Admin.
+6. Comparação visual e funcional com baseline.
+7. Deploy apenas depois de todos os checks passarem.
+
+## 7. Critérios de aceitação
+
+- Nenhum módulo operacional perde comportamento.
+- Nenhum endpoint, RPC, tabela, trigger ou cron é removido sem prova de ausência de consumidores.
+- O build e os testes passam.
+- A versão mobile, desktop e Windows continuam funcionais.
+- Redução de tamanho medida antes/depois no artefacto final, não estimada pela contagem de linhas.
+- Cada remoção tem justificação, evidência, teste e commit reversível.
+
+## 8. Limitações desta fase
+
+Esta é uma auditoria estática profunda dos principais ficheiros, arquitetura declarada, build e inventário do repositório. Não foram executados testes de browser, WebView2, chamadas reais ASF/IMT, análise de cobertura dinâmica, consulta aos logs Supabase, nem inspeção de cron jobs e consumidores externos. Por esse motivo, não há base técnica para declarar uma lista de funções ou endpoints de produção como seguramente elimináveis.
+
+## Conclusão
+
+Há margem real para reduzir complexidade, sobretudo no monólito JavaScript e na cascata CSS. O maior ganho sustentável deverá vir de consolidar implementações e remover patches efetivamente substituídos, não de apagar ficheiros históricos ou cortar código por tamanho. A limpeza destrutiva deve começar apenas depois de existir um mapa de dependências e uma baseline funcional.
