@@ -134,3 +134,37 @@ Esta é uma auditoria estática profunda dos principais ficheiros, arquitetura d
 ## Conclusão
 
 Há margem real para reduzir complexidade, sobretudo no monólito JavaScript e na cascata CSS. O maior ganho sustentável deverá vir de consolidar implementações e remover patches efetivamente substituídos, não de apagar ficheiros históricos ou cortar código por tamanho. A limpeza destrutiva deve começar apenas depois de existir um mapa de dependências e uma baseline funcional.
+
+
+---
+
+## 9. Adenda — Fase 2 de limpeza (2026-12-24)
+
+### 9.1 Código de presença cliente sem consumidor
+
+A primeira fase manteve \`verix-presence-v1.mjs\` por prudência. O rastreio subsequente confirmou que o módulo não é carregado por \`verix-app.html\`, \`admin_v2.html\`, \`index.html\`, \`verix-mobile.html\`, pelo host Windows, pelo construtor de produção ou pelas funções Edge inspecionadas. O teste de integridade existente também exige que o HTML administrativo não volte a referenciar o antigo recurso de presença.
+
+O proxy \`verix-admin-pwa\` anunciava \`verix-presence-v1.js\`, mas o construtor não produzia esse ficheiro, nem havia um consumidor atual no painel. Foi removido o módulo isolado de 14.333 caracteres, retirada a rota órfã e removidas as dependências npm \`@supabase/supabase-js\` e \`esbuild\`, que deixaram de ter consumidor no código de build.
+
+**Não foram removidos** os mecanismos de telemetria, a presença inferida por \`last_seen\`, as tabelas \`verix2_*\`, as migrações ou funções administrativas. São componentes distintos e não foram considerados código morto.
+
+### 9.2 Recursos inválidos no proxy da PWA Admin
+
+A allowlist do proxy continha seis recursos que não eram gerados pelo build: o módulo antigo de presença e cinco imagens que não existem em \`assets/\` e não constam do manifesto final. A lista foi reduzida aos cinco recursos efetivamente publicados: \`index.html\`, \`manifest.webmanifest\`, \`sw.js\`, \`AI-ACCESS-POLICY.md\` e \`assets/admin-icon.svg\`.
+
+Foi também corrigida a resolução upstream. O HTML e o manifesto vivem em \`dist/admin/\`; a política e o ícone são publicados na raiz de \`dist/\`. O proxy passa agora a mapear explicitamente esses dois caminhos para o diretório pai, em vez de procurar ficheiros inexistentes dentro de \`/admin/\`.
+
+Foi adicionado \`tools/verify-admin-pwa-assets.mjs\`, que verifica a allowlist, deteta entradas malformadas ou repetidas, impede caminhos fora de \`dist/\` e confirma a existência de cada ficheiro de destino. A verificação foi ligada aos workflows de build/publicação e o type-check da Edge Function PWA foi incluído nos testes administrativos.
+
+### 9.3 Efeito mensurável e limites
+
+- Código-fonte removido do repositório: \`verix-presence-v1.mjs\` (14.333 caracteres).
+- Dependências diretas removidas: \`@supabase/supabase-js\` e \`esbuild\`; permanece \`javascript-obfuscator\`, usado pelo construtor.
+- Rotas da PWA Admin: allowlist reduzida de 12 para 5 rotas válidas.
+- O módulo eliminado não fazia parte de \`dist/\`; por isso, esta remoção reduz código e dependências do repositório, mas não permite afirmar uma redução equivalente do HTML/JavaScript descarregado pelos utilizadores.
+- A validação estática e a nova verificação de artefactos estão preparadas. A confirmação final depende de os workflows de CI passarem. Não foram efetuados testes de browser, chamadas reais ao Supabase, deploy da Edge Function, publicação GitHub Pages ou teste operacional ASF/IMT nesta fase.
+
+### 9.4 Componentes ainda não removidos
+
+O monólito \`verix-app.html\`, os blocos CSS, as migrações e as funções de backend foram mantidos. A ausência de referências estáticas não basta para provar que handlers globais, listeners, chamadas dinâmicas, RPCs, cron jobs ou consumidores externos estão inativos. A sua remoção exige cobertura de runtime e validação funcional por domínio.
+
