@@ -8856,20 +8856,7 @@ html body.fixed-workspace-active:not(.cinemometro-page-active) .time{
  };
  }
 })();
-</script>  <script id="v158-safe-module-stability">
-(function(){
- // Não envolve nem substitui abrirModulo. A navegação fica a cargo da função base e dos patches estáveis anteriores.
- // Apenas garante que o estado visual do módulo não herda classes antigas.
- document.addEventListener('click', function(e){
- const btn=e.target && e.target.closest && e.target.closest('.mm74-card');
- if(!btn) return;
- const ov=document.getElementById('moduleOverlay');
- const win=ov && ov.querySelector('.module-window');
- if(ov){ ov.classList.remove('cinemometro-fullpage'); }
- if(win){ win.classList.remove('cinemometro-fullpage-window'); }
- }, true);
-})();
-</script> <style id="v155-leg-copy-feedback">
+</script>   <style id="v155-leg-copy-feedback">
 .copy-btn-new.copied,.copy-desc-new.copied{background:linear-gradient(180deg,#12b76a,#087744)!important;border-color:#49d59a!important;color:#fff!important;box-shadow:0 0 12px rgba(18,183,106,.22)!important}
 #toastNotification{z-index:999999!important}
 </style>        <!-- VÉRIX 1.3 — zoom e crédito do rodapé -->
@@ -9131,19 +9118,6 @@ body.theme-light .settings-factory-reset{background:linear-gradient(90deg,rgba(1
  try {
  document.documentElement.classList.add('fx-hud');
  document.body.classList.add('fx-hud-body');
- } catch(e) {}
- // Smooth appear for main menu cards
- try {
- var cards = document.querySelectorAll('.mm74-card');
- cards.forEach(function(c, i){
- c.style.opacity = '0';
- c.style.transform = 'translateY(12px)';
- setTimeout(function(){
- c.style.transition = 'opacity .45s ease, transform .45s ease';
- c.style.opacity = '1';
- c.style.transform = 'translateY(0)';
- }, 80 + i * 60);
- });
  } catch(e) {}
 })();
 </script> <script id="v-ops-console-12-js">
@@ -11837,47 +11811,7 @@ body.fixed-workspace-active .main.consultation-fixed-active .panel{min-height:0!
 </script>
 \n
 <style id="v72-menu-arquitecture">\n\n.main-menu-screen{padding:34px 28px 30px!important;}\n.main-menu-shell-clean{max-width:1120px!important;justify-content:flex-start!important;}\n.main-menu-head-clean{padding-bottom:14px!important;}\n.main-menu-info-line{margin:16px auto 12px;max-width:900px;width:100%;text-align:center;color:#8aa0a8;font:800 10px/1.4 Arial,sans-serif;letter-spacing:.45px;}\n.main-menu-grid-clean{display:grid!important;grid-template-columns:repeat(3,minmax(220px,1fr))!important;gap:16px!important;margin:16px auto 0!important;width:min(980px,100%);}\n.main-menu-floating{min-height:88px!important;height:88px!important;padding:14px 16px!important;border-radius:14px!important;background:linear-gradient(145deg,rgba(12,30,39,.98),rgba(3,11,16,.98))!important;box-shadow:0 14px 34px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.04)!important;}\n.main-menu-floating .main-menu-copy small{display:none!important;}\n.main-menu-floating .main-menu-icon{font-size:27px!important;}\n.main-menu-floating .main-menu-copy strong{font-size:12px!important;letter-spacing:1.1px!important;}\n.main-menu-radar{grid-column:2!important;}\n.main-menu-settings{grid-column:3!important;}\n.main-menu-foot{text-align:center!important;margin-top:24px!important;}\n\n\n@media(max-width:950px){\n .main-menu-grid-clean{grid-template-columns:repeat(2,minmax(0,1fr))!important;width:min(700px,100%);} \n .main-menu-radar,.main-menu-settings{grid-column:auto!important;}\n}\n@media(max-width:620px){\n .main-menu-grid-clean{grid-template-columns:1fr!important;}\n}\n</style>
-<script id="v74-main-menu-script">
-(function(){
- const oldMostrar=window.mostrarMenuPrincipal;
- if(typeof oldMostrar==='function'){
- window.mostrarMenuPrincipal=function(){
- document.body.classList.remove('consultation-screen-active');
- const r=oldMostrar.apply(this,arguments);
- atualizarMenuPrincipalRelogio();
- return r;
- };
- }
- const oldAbrirConsulta=window.abrirConsultaPrincipal;
- if(typeof oldAbrirConsulta==='function'){
- window.abrirConsultaPrincipal=function(){
- document.body.classList.add('consultation-screen-active');
- return oldAbrirConsulta.apply(this,arguments);
- };
- }
- const oldAbrirModulo=window.abrirModulo;
- if(typeof oldAbrirModulo==='function'){
- window.abrirModulo=function(nome,el){
- document.body.classList.remove('consultation-screen-active');
- return oldAbrirModulo.apply(this,arguments);
- };
- }
- function atualizarMenuPrincipalRelogio(){
- const el=document.getElementById('mainMenuDateTime'); if(!el)return;
- const d=new Date();
- const meses=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
- const dd=String(d.getDate()).padStart(2,'0');
- const hh=String(d.getHours()).padStart(2,'0');
- const mm=String(d.getMinutes()).padStart(2,'0');
- const ss=String(d.getSeconds()).padStart(2,'0');
- el.textContent=dd+' '+meses[d.getMonth()]+' '+d.getFullYear()+' | '+hh+':'+mm+':'+ss;
- }
- window.addEventListener('DOMContentLoaded',function(){
- atualizarMenuPrincipalRelogio();
- setInterval(atualizarMenuPrincipalRelogio,1000);
- });
-})();
-</script> <style id="v74-main-menu-clean">
+ <style id="v74-main-menu-clean">
 
 body.main-menu-active .command{display:none!important;}
 body:not(.consultation-screen-active) .command{display:none!important;}
