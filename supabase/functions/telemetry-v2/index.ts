@@ -675,7 +675,7 @@ Deno.serve(async (req: Request) => {
         ...(event === "vehicle_insurance_error"
           ? {
               error_type: normalizeErrorCategory(metadata),
-              diagnostic: buildSafeErrorDiagnostic(metadata, buildId || "")
+              diagnostic: buildSafeErrorDiagnostic(metadata, buildId)
             }
           : {})
       });
