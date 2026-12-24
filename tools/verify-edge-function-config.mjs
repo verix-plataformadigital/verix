@@ -5,9 +5,10 @@ const root = process.cwd();
 const functionsRoot = path.join(root, "supabase", "functions");
 const configPath = path.join(root, "supabase", "config.toml");
 
-// An explicit inventory prevents a new or retired Edge Function from silently
-// inheriting an accidental JWT setting. Update this map only after reviewing
-// the function's own authentication contract.
+// This inventory must match the Edge Function folders and explicit config
+// sections committed in this repository. Historical probe deployments are
+// not source-controlled functions and must not remain in the expected map.
+// Review each function's authentication contract before changing its JWT value.
 const expected = new Map([
   ["admin-auth-v2", false],
   ["admin-telemetry-v3", false],
@@ -17,16 +18,6 @@ const expected = new Map([
   ["telemetry-v2", false],
   ["verix-admin-pwa", false],
   ["verix-gate-v1", false],
-
-  ["asf-ab-test-7d3c9", true],
-  ["asf-egress-scope-probe-20261028", true],
-  ["asf-error-probe-13c9a", true],
-  ["asf-url-encoding-ab-20261028", true],
-  ["runtime-asf-proxy-single-probe", true],
-  ["runtime-httpclient-probe", true],
-  ["runtime-proxy-pool-probe", true],
-  ["runtime-proxy-probe", true],
-  ["tmp-egress-probe-9f4a7", true],
 ]);
 
 function fail(message) {
