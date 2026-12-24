@@ -391,6 +391,36 @@ const retiredScripts = [
   "v76-history-cleanup",
   "verix-fx-holo-scan-inject"
 ];
+const cinOverrides = [
+  "window.cinLimitePadrao=function",
+  "window.cinAtualizarLimite=function",
+  "window.cinClassificarExcesso=function",
+  "window.cinCodigoOperacional=function",
+  "window.cinMontarTexto=function"
+];
+for (const marker of cinOverrides) {
+  const count = app.split(marker).length - 1;
+  if (count !== 1) {
+    throw new Error(`Cinemometer must have one final implementation for ${marker}; found ${count}`);
+  }
+}
+const obsoleteCinWrappers = [
+  "_cinV44AtualizarLimite",
+  "_origClass",
+  "_origCode",
+  "_origTexto",
+  "_v44Class",
+  "_v44Code",
+  "_v44Texto",
+  "cinV44AtualizarRegimeVisual"
+];
+const obsoleteCinFound = obsoleteCinWrappers.filter((marker) => app.includes(marker));
+if (obsoleteCinFound.length) {
+  throw new Error(`Superseded Cinemometer wrappers were reintroduced: ${obsoleteCinFound.join(", ")}`);
+}
+if (!app.includes("window.cinAtualizarRegime=function")) {
+  throw new Error("Cinemometer vehicle selector handler is missing");
+}
 const reintroducedScripts = retiredScripts.filter((id) =>
   app.includes(`<script id="${id}"`)
 );
