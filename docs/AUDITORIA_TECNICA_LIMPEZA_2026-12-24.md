@@ -186,12 +186,11 @@ Foi introduzido `request_body.ts` para ler o stream uma única vez, rejeitar ant
 
 Foi acrescentado `request_body_test.ts` com quatro cenários: objeto válido, rejeição antecipada por `Content-Length`, excesso real no stream sem cabeçalho e JSON inválido/não-objeto. O workflow `asf-pacing-validation.yml` executa agora o type-check dos três ficheiros e os testes do parser.
 
-Estado observado no CI para a revisão `b87f62e530e9cac16a69dab8aeb4ffd48c0884f0`:
-- `ASF No-Queue Validation`: sucesso, incluindo type-check, parser limitado e testes ASF.
-- `VÉRIX Security Audit`: sucesso, incluindo build segura, mapa de recursos PWA, estrutura HTML, marcadores de segurança, contrato de headers ASF e permissões RPC.
-- `Admin telemetry v3 tests`: sucesso, incluindo type-check e testes de autenticação/CORS/resposta e categorias de telemetria.
-- `Telemetry Integrity`: sucesso, incluindo type-check, testes unitários e contrato de integridade.
-- `npm audit --audit-level=high`: zero vulnerabilidades reportadas na execução do workflow de segurança.
+Estado observado no CI para a revisão de código `cb4f777c32771d910b4e92ea0a2531ed8b5b7bc1`:
+- `ASF No-Queue Validation` — run `51563334003`: sucesso, incluindo type-check, parser limitado e testes ASF.
+- `VÉRIX Security Audit` — run `51563334047`: sucesso, incluindo build segura, mapa de recursos PWA, estrutura HTML, marcadores de segurança, contrato de headers ASF, permissões RPC e `npm audit --audit-level=high` sem vulnerabilidades de severidade alta reportadas.
+- `Admin telemetry v3 tests` — run `51563334012`: sucesso, incluindo type-check e testes de autenticação/CORS/resposta e categorias de telemetria.
+- `Telemetry Integrity` — run `51563334067`: sucesso, incluindo type-check, testes unitários e contrato de integridade.
 
 Os quatro workflows foram concluídos com sucesso no mesmo head SHA. Isto valida os testes automatizados executados, não substitui testes end-to-end reais do browser/Windows/ASF/IMT.
 
