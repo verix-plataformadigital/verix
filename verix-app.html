@@ -1773,8 +1773,9 @@ function submitConjunto(event) {
     await reservarSlotFisicoASF(matDisplay);
     diag.asfQueueWaitMs = Math.max(0, agoraMsASFDiag() - queueStarted);
 
-    // Put the signed token in the existing text/plain JSON payload. This keeps
-    // authentication intact while avoiding a browser CORS preflight request.
+    // Keep the signed token in the JSON body for compatibility, and send the
+    // Gate build/token headers required by the relay. The custom browser headers
+    // trigger CORS preflight; the relay explicitly allowlists both headers.
     var securedPayload = Object.assign({}, payload || {}, {
       clientToken: securityTokenASF
     });
