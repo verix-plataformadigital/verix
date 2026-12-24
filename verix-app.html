@@ -878,7 +878,7 @@ function mostrarMenuPrincipal(){
  document.body.classList.add('main-menu-active');
  document.body.classList.remove('cinemometro-page-active','fixed-workspace-active','history-page-active','consultation-screen-active');
  if(main) main.classList.remove('consultation-fixed-active');
- document.getElementById('consultaHistoryTool')?.classList.remove('history-active');
+ 
  selecionarRail(null);
 }
 
@@ -895,7 +895,7 @@ function abrirConsultaPrincipal(){
  document.body.classList.add('fixed-workspace-active','consultation-screen-active');
  if(main) main.classList.add('consultation-fixed-active');
  document.getElementById('consultaRail')?.classList.add('active','selected');
- document.getElementById('consultaHistoryTool')?.classList.add('history-active');
+ 
 }
 
 function abrirModulo(nome, el){
@@ -927,7 +927,7 @@ function abrirModulo(nome, el){
  close.onclick=()=>mostrarMenuPrincipal();
  if(nome==='cinemometro') document.body.classList.add('cinemometro-page-active');
  else document.body.classList.remove('cinemometro-page-active');
- document.getElementById('consultaHistoryTool')?.classList.remove('history-active');
+ 
  selecionarRail(el);
 }
 function fecharModulo(){ mostrarMenuPrincipal(); }
@@ -1083,13 +1083,13 @@ function abrirHistorico() {
  document.body.classList.add('fixed-workspace-active','history-page-active');
  const hist=document.getElementById('historyOverlay');
  if(hist) hist.classList.add('show');
- document.getElementById('consultaHistoryTool')?.classList.add('history-active');
+ 
 }
 
 function fecharHistorico() {
  document.getElementById('historyOverlay')?.classList.remove('show');
- document.getElementById('historyRail')?.classList.remove('active','selected');
- document.getElementById('consultaHistoryTool')?.classList.remove('history-active');
+ 
+ 
  document.body.classList.remove('history-page-active');
  abrirConsultaPrincipal();
 }
@@ -3957,12 +3957,7 @@ body.history-page-active .history-sub{font-size:9px!important}
 body.history-page-active .history-body{height:calc(100vh - 82px)!important;max-height:none!important;padding:18px 28px 22px!important;overflow:auto!important}
 body.history-page-active #historyList{min-height:calc(100vh - 190px)}
 body.history-page-active .history-footer{position:sticky!important;bottom:0!important;margin-top:12px!important;padding:12px 0 4px!important;background:linear-gradient(180deg,rgba(4,11,16,0),rgba(4,11,16,.96) 35%)!important}
-#historyOverlay .retomar-consulta,
- #historyOverlay .history-retomar,
- #historyOverlay button[onclick*="retomar"],
- #historyOverlay button[onclick*="Retomar"],
- #historyOverlay a[onclick*="retomar"],
- #historyOverlay a[onclick*="Retomar"]{display:none!important;}
+
 </style>   
    
       <style id="verix-css-batch-004">@media(max-width:1500px){}
@@ -12021,19 +12016,8 @@ body.fixed-workspace-active .main.consultation-fixed-active .panel{min-height:0!
  setTimeout(sync,120);
 })();
 </script>
-\n<script id="v72-navigation-fix">
-(function(){
- // Histórico só existe dentro da área de Inspeções/Seguro.
- const oldOpen=window.abrirModulo;
- if(typeof oldOpen==='function'){
- window.abrirModulo=function(nome,el){
- document.getElementById('consultaHistoryTool')?.classList.remove('history-active');
- return oldOpen(nome,el);
- };
- }
-})();
-</script>
-<style id="v72-menu-arquitecture">\n\n.main-menu-screen{padding:34px 28px 30px!important;}\n.main-menu-shell-clean{max-width:1120px!important;justify-content:flex-start!important;}\n.main-menu-head-clean{padding-bottom:14px!important;}\n.main-menu-info-line{margin:16px auto 12px;max-width:900px;width:100%;text-align:center;color:#8aa0a8;font:800 10px/1.4 Arial,sans-serif;letter-spacing:.45px;}\n.main-menu-grid-clean{display:grid!important;grid-template-columns:repeat(3,minmax(220px,1fr))!important;gap:16px!important;margin:16px auto 0!important;width:min(980px,100%);}\n.main-menu-floating{min-height:88px!important;height:88px!important;padding:14px 16px!important;border-radius:14px!important;background:linear-gradient(145deg,rgba(12,30,39,.98),rgba(3,11,16,.98))!important;box-shadow:0 14px 34px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.04)!important;}\n.main-menu-floating .main-menu-copy small{display:none!important;}\n.main-menu-floating .main-menu-icon{font-size:27px!important;}\n.main-menu-floating .main-menu-copy strong{font-size:12px!important;letter-spacing:1.1px!important;}\n.main-menu-radar{grid-column:2!important;}\n.main-menu-settings{grid-column:3!important;}\n.main-menu-foot{text-align:center!important;margin-top:24px!important;}\n.consultation-history-tool{display:none!important;}\nbody.fixed-workspace-active .consultation-history-tool.history-active{display:inline-flex!important;}\n@media(max-width:950px){\n .main-menu-grid-clean{grid-template-columns:repeat(2,minmax(0,1fr))!important;width:min(700px,100%);} \n .main-menu-radar,.main-menu-settings{grid-column:auto!important;}\n}\n@media(max-width:620px){\n .main-menu-grid-clean{grid-template-columns:1fr!important;}\n}\n</style>
+\n
+<style id="v72-menu-arquitecture">\n\n.main-menu-screen{padding:34px 28px 30px!important;}\n.main-menu-shell-clean{max-width:1120px!important;justify-content:flex-start!important;}\n.main-menu-head-clean{padding-bottom:14px!important;}\n.main-menu-info-line{margin:16px auto 12px;max-width:900px;width:100%;text-align:center;color:#8aa0a8;font:800 10px/1.4 Arial,sans-serif;letter-spacing:.45px;}\n.main-menu-grid-clean{display:grid!important;grid-template-columns:repeat(3,minmax(220px,1fr))!important;gap:16px!important;margin:16px auto 0!important;width:min(980px,100%);}\n.main-menu-floating{min-height:88px!important;height:88px!important;padding:14px 16px!important;border-radius:14px!important;background:linear-gradient(145deg,rgba(12,30,39,.98),rgba(3,11,16,.98))!important;box-shadow:0 14px 34px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.04)!important;}\n.main-menu-floating .main-menu-copy small{display:none!important;}\n.main-menu-floating .main-menu-icon{font-size:27px!important;}\n.main-menu-floating .main-menu-copy strong{font-size:12px!important;letter-spacing:1.1px!important;}\n.main-menu-radar{grid-column:2!important;}\n.main-menu-settings{grid-column:3!important;}\n.main-menu-foot{text-align:center!important;margin-top:24px!important;}\n\n\n@media(max-width:950px){\n .main-menu-grid-clean{grid-template-columns:repeat(2,minmax(0,1fr))!important;width:min(700px,100%);} \n .main-menu-radar,.main-menu-settings{grid-column:auto!important;}\n}\n@media(max-width:620px){\n .main-menu-grid-clean{grid-template-columns:1fr!important;}\n}\n</style>
 <script id="v74-main-menu-script">
 (function(){
  const oldMostrar=window.mostrarMenuPrincipal;
@@ -12127,19 +12111,14 @@ body.main-menu-active .rail{display:none!important;}
  .main-menu-v74-grid-big .mm74-card{width:min(92vw,300px);height:138px}.main-menu-v74-grid-small .mm74-card{width:calc(50% - 7px);height:96px;}
 }
 </style>
-<script id="v76-history-cleanup">
-(function(){
- document.getElementById('consultaHistoryTool')?.remove();
- document.getElementById('historyRail')?.remove();
-})();
-</script> <style id="v76-historico-consulta-bottom">
+ <style id="v76-historico-consulta-bottom">
 
 .consulta-history-bottom-wrap{width:100%;display:flex;justify-content:center;align-items:center;margin:10px 0 8px;padding:0 16px;}
 .consulta-history-bottom{min-width:300px;height:46px;padding:0 28px;border:1px solid #e13b56;border-radius:8px;background:linear-gradient(180deg,#c8102e,#8f0c22);color:#fff;box-shadow:0 8px 24px rgba(200,16,46,.22),inset 0 1px 0 rgba(255,255,255,.12);font:900 11px/1 Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:.16s;display:inline-flex;align-items:center;justify-content:center;gap:10px;}
 .consulta-history-bottom:hover{background:linear-gradient(180deg,#df1738,#a70d27);transform:translateY(-1px);box-shadow:0 11px 28px rgba(200,16,46,.3),inset 0 1px 0 rgba(255,255,255,.14);}
 .consulta-history-bottom:active{transform:translateY(0);}
 .consulta-history-bottom-icon{font-size:16px;line-height:1;}
-.consultation-history-tool,#historyRail{display:none!important;}
+
 @media(max-width:700px){}
 </style>    
  
@@ -12165,11 +12144,7 @@ body.main-menu-active .rail{display:none!important;}
  if(nome==='cinemometro') setTimeout(aplicar,20);
  };
  }
- document.addEventListener('change',function(e){
- if(e.target && e.target.id==='cinRegime'){
- /* A escolha manual continua a ser respeitada depois da abertura. */
- }
- });
+ 
 })();
 </script> <style id="verix-css-batch-013">.consulta-history-bottom-wrap{
  position:fixed!important;
@@ -14631,19 +14606,7 @@ html body .main-menu-v74-shell::before{
  html body .tool{ transition:none !important; }
 }
 </style>  
-<script id="verix-fx-holo-scan-inject">
-(function(){
- function add(){
- if(document.querySelector('.verix-holo-scan')) return;
- var el=document.createElement('div');
- el.className='verix-holo-scan';
- el.setAttribute('aria-hidden','true');
- document.body.appendChild(el);
- }
- if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',add);
- else add();
-})();
-</script> <style id="verix-css-batch-015">/* Contador ASF — barra full-bleed, encaixada, efeito 3D */
+ <style id="verix-css-batch-015">/* Contador ASF — barra full-bleed, encaixada, efeito 3D */
 
 html body .insurance .insurance-body{
  padding-bottom:54px!important;
@@ -17165,7 +17128,7 @@ html body .leg-card-new .copy-all-new{
         return;
       }
 
-      if (el.id === 'consultaHistoryTool' || el.classList.contains('consulta-history-bottom')) {
+      if (el.classList.contains('consulta-history-bottom')) {
         push('history_open', 'consulta');
       }
     }, true);
