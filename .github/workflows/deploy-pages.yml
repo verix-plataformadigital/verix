@@ -16,6 +16,7 @@ on:
       - "assets/**"
       - "AI-ACCESS-POLICY.md"
       - "tools/build-secure-release.mjs"
+      - "tools/verify-admin-pwa-assets.mjs"
       - "package.json"
       - "package-lock.json"
       # Validate changes to this deployment workflow itself as well.
