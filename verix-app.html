@@ -1841,7 +1841,9 @@ function submitConjunto(event) {
               redirect: 'follow',
               headers: {
                 'Accept': 'application/json, text/plain, */*',
-                'Content-Type': 'text/plain;charset=UTF-8'
+                'Content-Type': 'text/plain;charset=UTF-8',
+                'X-Verix-Build-Id': window.VERIX_BUILD_ID || '1.5-sec-20261008-a',
+                'X-Verix-Client-Token': securityTokenASF
               },
               body: requestBody,
               signal: controller ? controller.signal : undefined
