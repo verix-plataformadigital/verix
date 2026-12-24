@@ -5,9 +5,10 @@ const root = process.cwd();
 const functionsRoot = path.join(root, "supabase", "functions");
 const configPath = path.join(root, "supabase", "config.toml");
 
-// This inventory must match the Edge Function folders and explicit config
-// sections committed in this repository. Historical probe deployments are
-// not source-controlled functions and must not remain in the expected map.
+// This validates only the source-controlled Edge Function folders and
+// config.toml. It does NOT assert the remote Supabase deployment inventory.
+// Reconcile remote functions before retirement or deployment; see the production
+// reconciliation section in docs/AUDITORIA_TECNICA_LIMPEZA_2026-12-24.md.
 // Review each function's authentication contract before changing its JWT value.
 const expected = new Map([
   ["admin-auth-v2", false],
