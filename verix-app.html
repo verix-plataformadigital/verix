@@ -19861,6 +19861,31 @@ html body .toast-notification {
 <script id="verix-startup-controller">
 (function(){
   'use strict';
+  function fecharAvisoASFServico(){
+    var overlay=document.getElementById('verixAsfServiceStatusOverlay');
+    if(overlay) overlay.setAttribute('aria-hidden','true');
+  }
+
+  function apresentarAvisoASFServico(){
+    var overlay=document.getElementById('verixAsfServiceStatusOverlay');
+    var menu=document.getElementById('mainMenuScreen');
+    if(!overlay || !document.body || !document.body.classList.contains('main-menu-active')) return;
+    if(menu && !menu.classList.contains('show')) return;
+    overlay.setAttribute('aria-hidden','false');
+    var closeButton=overlay.querySelector('[data-vx-asf-close]');
+    if(closeButton) closeButton.focus();
+  }
+
+  window.fecharAvisoASFServico=fecharAvisoASFServico;
+  document.addEventListener('verix:boot-complete',apresentarAvisoASFServico);
+  document.addEventListener('keydown',function(event){
+    var overlay=document.getElementById('verixAsfServiceStatusOverlay');
+    if(event.key==='Escape' && overlay && overlay.getAttribute('aria-hidden')==='false'){
+      fecharAvisoASFServico();
+    }
+  });
+
+
 
   /* Handheld startup: establish a clean home state before exposing the UI. */
   if(window.__VERIX_MOBILE_ROUTE){
@@ -21370,5 +21395,126 @@ html.vx-mobile-bootstrap body #verixAsfNoticeOverlay[aria-hidden="false"]{
   pointer-events:none!important;
 }
 </style>
+
+<style id="verix-asf-service-status-notice">
+  html body #verixAsfServiceStatusOverlay.vx-asf-status-overlay{
+    position:fixed!important;inset:0!important;z-index:2147483002!important;
+    display:none!important;align-items:center!important;justify-content:center!important;
+    box-sizing:border-box!important;padding:18px!important;
+    background:rgba(2,9,13,.78)!important;
+    -webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important;
+  }
+  html body #verixAsfServiceStatusOverlay[aria-hidden="false"]{
+    display:flex!important;visibility:visible!important;opacity:1!important;
+  }
+  html body #verixAsfServiceStatusOverlay .vx-asf-status-dialog{
+    display:flex!important;flex-direction:column!important;gap:0!important;
+    width:min(520px,calc(100vw - 32px))!important;max-height:calc(100dvh - 36px)!important;
+    overflow:auto!important;box-sizing:border-box!important;margin:auto!important;
+    padding:25px 26px 22px!important;border:1px solid #3b5d4c!important;border-radius:16px!important;
+    background:linear-gradient(155deg,#14251e 0%,#0d1916 100%)!important;
+    color:#edf5ef!important;text-align:left!important;
+    box-shadow:0 24px 80px rgba(0,0,0,.62)!important;
+    font-family:Inter,"Segoe UI",Arial,sans-serif!important;
+  }
+  html body #verixAsfServiceStatusOverlay .vx-asf-status-head{
+    display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;
+    margin:0 0 19px!important;
+  }
+  html body #verixAsfServiceStatusOverlay .vx-asf-status-label{
+    display:inline-flex!important;align-items:center!important;gap:7px!important;
+    padding:7px 10px!important;border:1px solid rgba(226,177,76,.38)!important;border-radius:99px!important;
+    background:rgba(226,177,76,.09)!important;color:#f0cc7d!important;
+    font:800 10px/1 Arial,sans-serif!important;letter-spacing:1px!important;
+  }
+  html body #verixAsfServiceStatusOverlay .vx-asf-status-label:before{
+    content:""!important;display:inline-block!important;width:7px!important;height:7px!important;
+    border-radius:50%!important;background:#e6b34f!important;
+  }
+  html body #verixAsfServiceStatusOverlay .vx-asf-status-close{
+    display:grid!important;place-items:center!important;flex:0 0 34px!important;width:34px!important;height:34px!important;
+    min-height:34px!important;padding:0!important;border:1px solid #3a5147!important;border-radius:8px!important;
+    background:#182b23!important;color:#dce8df!important;font:400 22px/1 Arial,sans-serif!important;
+    cursor:pointer!important;
+  }
+  html body #verixAsfServiceStatusOverlay .vx-asf-status-icon{
+    display:grid!important;place-items:center!important;width:44px!important;height:44px!important;
+    margin:0 0 15px!important;border:1px solid rgba(230,179,79,.38)!important;border-radius:12px!important;
+    background:rgba(230,179,79,.10)!important;color:#efc56e!important;
+    font:900 24px/1 Arial,sans-serif!important;
+  }
+  html body #verixAsfServiceStatusOverlay .vx-asf-status-title{
+    display:block!important;margin:0 0 12px!important;color:#f4f8f5!important;
+    font:850 clamp(20px,3vw,25px)/1.2 Inter,"Segoe UI",Arial,sans-serif!important;letter-spacing:-.35px!important;
+  }
+  html body #verixAsfServiceStatusOverlay .vx-asf-status-copy{
+    margin:0 0 13px!important;color:#c5d3ca!important;font:450 14px/1.65 Inter,"Segoe UI",Arial,sans-serif!important;
+  }
+  html body #verixAsfServiceStatusOverlay .vx-asf-status-origin{
+    margin:4px 0 13px!important;padding:13px 15px!important;border-left:3px solid #d5a848!important;
+    border-radius:0 8px 8px 0!important;background:rgba(255,255,255,.045)!important;
+    color:#e4ece6!important;font:500 13px/1.6 Inter,"Segoe UI",Arial,sans-serif!important;
+  }
+  html body #verixAsfServiceStatusOverlay .vx-asf-status-origin strong{
+    display:block!important;margin:0 0 4px!important;color:#f0cc7d!important;
+    font:800 10px/1.3 Arial,sans-serif!important;letter-spacing:.8px!important;text-transform:uppercase!important;
+  }
+  html body #verixAsfServiceStatusOverlay .vx-asf-status-footnote{
+    margin:0!important;color:#aebfb4!important;font:450 12px/1.6 Inter,"Segoe UI",Arial,sans-serif!important;
+  }
+  html body #verixAsfServiceStatusOverlay .vx-asf-status-actions{
+    display:flex!important;justify-content:flex-end!important;margin:21px 0 0!important;padding:16px 0 0!important;
+    border-top:1px solid rgba(207,229,214,.12)!important;
+  }
+  html body #verixAsfServiceStatusOverlay .vx-asf-status-confirm{
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    min-width:138px!important;min-height:43px!important;padding:0 18px!important;border:1px solid #367e57!important;
+    border-radius:8px!important;background:#1d6540!important;color:#f4fff7!important;
+    font:800 12px/1 Arial,sans-serif!important;letter-spacing:.25px!important;cursor:pointer!important;
+  }
+  html body #verixAsfServiceStatusOverlay button:focus-visible{
+    outline:2px solid #a9e4bd!important;outline-offset:3px!important;
+  }
+  @media(max-width:520px){
+    html body #verixAsfServiceStatusOverlay.vx-asf-status-overlay{padding:12px!important}
+    html body #verixAsfServiceStatusOverlay .vx-asf-status-dialog{
+      width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px)!important;padding:20px 18px 17px!important;
+    }
+    html body #verixAsfServiceStatusOverlay .vx-asf-status-copy{font-size:13px!important}
+    html body #verixAsfServiceStatusOverlay .vx-asf-status-origin{font-size:12px!important}
+    html body #verixAsfServiceStatusOverlay .vx-asf-status-actions{margin-top:17px!important}
+    html body #verixAsfServiceStatusOverlay .vx-asf-status-confirm{width:100%!important}
+  }
+  @media(prefers-reduced-motion:reduce){
+    html body #verixAsfServiceStatusOverlay *{animation:none!important;transition:none!important}
+  }
+</style>
+<div id="verixAsfServiceStatusOverlay" class="vx-asf-status-overlay" aria-hidden="true">
+  <section class="vx-asf-status-dialog" role="dialog" aria-modal="true"
+    aria-labelledby="vxAsfStatusTitle" aria-describedby="vxAsfStatusDescription">
+    <div class="vx-asf-status-head">
+      <span class="vx-asf-status-label">AVISO DE SERVIÇO</span>
+      <button type="button" class="vx-asf-status-close" data-vx-asf-close
+        onclick="fecharAvisoASFServico()" aria-label="Fechar aviso">×</button>
+    </div>
+    <div class="vx-asf-status-icon" aria-hidden="true">!</div>
+    <h2 class="vx-asf-status-title" id="vxAsfStatusTitle">Consulta de seguros temporariamente indisponível</h2>
+    <p class="vx-asf-status-copy" id="vxAsfStatusDescription">
+      O serviço de consulta de seguros da Autoridade de Supervisão de Seguros e Fundos de Pensões (ASF) encontra-se temporariamente indisponível.
+    </p>
+    <div class="vx-asf-status-origin">
+      <strong>Esclarecimento</strong>
+      A indisponibilidade tem origem no serviço externo da ASF e não está relacionada com o funcionamento da plataforma VÉRIX.
+    </div>
+    <p class="vx-asf-status-footnote">
+      Enquanto a situação se mantiver, não será possível obter confirmação de seguro através desta integração. A impossibilidade de consulta não deve ser interpretada como ausência de seguro.
+    </p>
+    <div class="vx-asf-status-actions">
+      <button type="button" class="vx-asf-status-confirm" data-vx-asf-close
+        onclick="fecharAvisoASFServico()">Compreendi</button>
+    </div>
+  </section>
+</div>
+
 </body>
 </html>
