@@ -267,9 +267,6 @@ function writeSecureFile(relativeSource, relativeOutput) {
       '<script id="verix-mobile-finalize">',
       '(function(){',
       '  "use strict";',
-      // Remove the initial ASF notice on desktop and mobile before showing the UI.
-      '  var notice=document.getElementById("verixAsfNoticeOverlay");',
-      '  if(notice){notice.setAttribute("aria-hidden","true");notice.remove();}',
       '  if(!window.__VERIX_MOBILE_ROUTE)return;',
       '  var root=document.documentElement;',
       '  root.classList.add("vx-mobile-ready");',
