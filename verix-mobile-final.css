@@ -36,7 +36,6 @@ html.vx-handheld body:has(#mainMenuScreen.vx-home-screen.show) .bottom,
 html.vx-handheld body:has(#mainMenuScreen.vx-home-screen.show) .consulta-history-bottom-wrap,
 html.vx-handheld body:has(#mainMenuScreen.vx-home-screen.show) #consultaHistoryTopBtn,
 html.vx-handheld body:has(#mainMenuScreen.vx-home-screen.show) #consultationBackBtn,
-html.vx-handheld body:has(#mainMenuScreen.vx-home-screen.show) .operational-strip,
 html.vx-handheld body:has(#mainMenuScreen.vx-home-screen.show) #moduleOverlay,
 html.vx-handheld body:has(#mainMenuScreen.vx-home-screen.show) #historyOverlay,
 html.vx-handheld body.main-menu-active .command,
@@ -46,9 +45,8 @@ html.vx-handheld body.main-menu-active .bottom,
 html.vx-handheld body.main-menu-active .consulta-history-bottom-wrap,
 html.vx-handheld body.main-menu-active #consultaHistoryTopBtn,
 html.vx-handheld body.main-menu-active #consultationBackBtn,
-html.vx-handheld body.main-menu-active .operational-strip,
 html.vx-handheld body.main-menu-active #moduleOverlay,
-html.vx-handheld body.main-menu-active #historyOverlay {
+html.vx-handheld body.main-menu-active #historyOverlay{
   display: none !important;
   visibility: hidden !important;
   pointer-events: none !important;
@@ -759,8 +757,7 @@ html.vx-handheld body.consultation-screen-active #mainMenuScreen.vx-home-screen 
   }
 
   html.vx-handheld body.fixed-workspace-active.consultation-screen-active:not(.cinemometro-page-active) .rail,
-  html.vx-handheld body.fixed-workspace-active.consultation-screen-active:not(.cinemometro-page-active) .bottom,
-  html.vx-handheld body.fixed-workspace-active.consultation-screen-active:not(.cinemometro-page-active) .operational-strip {
+html.vx-handheld body.fixed-workspace-active.consultation-screen-active:not(.cinemometro-page-active) .bottom{
     display: none !important;
     visibility: hidden !important;
   }
