@@ -37,7 +37,7 @@ for (const signature of [
 
 assert.doesNotMatch(
   migration,
-  /GRANT\\s+EXECUTE\\s+ON\\s+FUNCTION[^;]+TO\\s+[^;]*(?:PUBLIC|anon|authenticated)/i,
+  /GRANT\s+EXECUTE\s+ON\s+FUNCTION[^;]+TO\s+[^;]*(?:PUBLIC|anon|authenticated)/i,
   "No internal RPC may be granted to a browser role"
 );
 
