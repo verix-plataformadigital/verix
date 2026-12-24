@@ -339,6 +339,43 @@ const deadCascadeDeclarations = [
   ...collectFullyOverriddenDeclarations(adminRules)
 ];
 
+function collectOrphanClassSelectors(rules, runtime) {
+  const orphaned = [];
+  const dynamicClass = (name) =>
+    /^ui-scale-(?:80|90|100|110|120)$/.test(name);
+
+  for (const rule of rules) {
+    for (const selector of rule.selectors) {
+      // Functional selectors and class-substring attribute selectors need
+      // runtime-aware evaluation; leave them to browser-level coverage.
+      if (/(?:\\\\:|:)(?:is|where|not|has)\\(/.test(selector)) continue;
+      if (/\\[\\s*(?:class|id)\\s*[*^$~|]?=/.test(selector)) continue;
+
+      const classes = [...selector.matchAll(/\\.([A-Za-z_-][\\w-]*)/g)]
+        .map((match) => match[1]);
+      if (!classes.length) continue;
+
+      const hasNoProducer = classes.every((name) =>
+        !dynamicClass(name) && !runtime.includes(name)
+      );
+      if (hasNoProducer) {
+        orphaned.push({
+          source: rule.source,
+          block: rule.block,
+          selector
+        });
+      }
+    }
+  }
+
+  return orphaned;
+}
+
+const orphanClassSelectors = [
+  ...collectOrphanClassSelectors(appCascadeRules, rawRuntime),
+  ...collectOrphanClassSelectors(adminRules, rawRuntime)
+];
+
 const retiredSelectors = [
   "#vxMobileTop",
   "#vxMobileBar",
@@ -398,6 +435,15 @@ if (deadCascadeDeclarations.length) {
   );
   throw new Error(
     `Superseded CSS declarations remain (${deadCascadeDeclarations.length}):\\n${examples.join("\\n")}`
+  );
+}
+
+if (orphanClassSelectors.length) {
+  const examples = orphanClassSelectors.slice(0, 20).map((entry) =>
+    `${entry.source} [${entry.block}] ${entry.selector}`
+  );
+  throw new Error(
+    `Orphan CSS class selectors remain (${orphanClassSelectors.length}):\\n${examples.join("\\n")}`
   );
 }
 
