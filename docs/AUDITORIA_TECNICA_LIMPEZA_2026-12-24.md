@@ -176,7 +176,7 @@ A API do GitHub confirmou que o repositório de código-fonte está com visibili
 
 Enquanto a origem estiver pública, qualquer pessoa pode consultar e copiar o HTML original, incluindo a aplicação principal e a consola Admin. A obfuscação do artefacto não protege o código-fonte que já está publicamente disponível.
 
-**Classificação: P1 — decisão arquitetural e de publicação por resolver.** Não foi alterada a visibilidade do repositório nem a configuração de Pages, porque isso pode interromper a distribuição atual. A solução correta é separar a origem privada do destino público de publicação, testar a pipeline de publicação no destino e só depois fechar a origem. A simples mudança de visibilidade, sem migração, não é uma correção segura.
+**Classificação: P1 — decisão arquitetural e de publicação por resolver.** Não foi alterada a visibilidade do repositório nem a configuração de Pages, porque isso pode interromper a distribuição atual. A solução pretendida é separar a origem privada do destino público de publicação, testar a pipeline no destino e só depois fechar a origem. A simples mudança de visibilidade, sem migração, não é uma correção segura: segundo a documentação do GitHub, em contas GitHub Free a passagem de um repositório com Pages para privado despublica automaticamente o site; os forks públicos existentes também não se tornam privados. A disponibilidade de Pages em repositórios privados depende do plano, que não foi confirmado nesta auditoria.
 
 ### 10.2 Limite efetivo do corpo HTTP no relay ASF
 
@@ -228,3 +228,12 @@ Isto não certifica o histórico Git nem todos os ficheiros/migrações, e não 
 - Inspeção de configurações e dados ativos no projeto Supabase, incluindo cron jobs, RLS/grants e deployments atuais.
 
 **Não houve merge, deploy de Edge Functions, publicação de Pages nem alteração de recursos em produção.** Esta auditoria melhora o código e a validação na branch; não é uma certificação operacional da versão em serviço.
+
+
+## 12. Referências técnicas consultadas
+
+- OWASP API Security Top 10 — API4:2023, recomenda limites máximos para payloads/parâmetros, rate limiting, timeouts e validação no servidor: https://api-security.owasp.org/editions/2023/pt-pt/0xa4-unrestricted-resource-consumption/
+- OWASP Web Security Testing Guide — API Rate Limiting and Resource Consumption: https://wstg.owasp.org/latest/16-API_Testing/06-Rate_Limiting_and_Resource_Consumption/
+- npm CLI — `npm ci`: exige uma lockfile, falha se a lockfile não corresponder ao `package.json` e não altera as lockfiles durante a instalação: https://docs.npmjs.com/cli/v11/commands/npm-ci/
+- GitHub Docs — disponibilidade do GitHub Pages em repositórios públicos/privados e publicação pública do site: https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages
+- GitHub Docs — consequências da alteração de visibilidade do repositório: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility
