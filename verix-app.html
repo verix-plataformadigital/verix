@@ -34,14 +34,6 @@
   document.documentElement.classList.add('vx-handheld','vx-mobile-bootstrap');
   var css=document.querySelector('link[href*="verix-mobile.css"]');
   if(css)css.media='all';
-  window.fecharAvisoASFInicial=function(){
-    var overlay=document.getElementById('verixAsfNoticeOverlay');
-    if(overlay)overlay.setAttribute('aria-hidden','true');
-  };
-  window.fecharAvisoASFInicial=function(){
-    var overlay=document.getElementById('verixAsfNoticeOverlay');
-    if(overlay)overlay.setAttribute('aria-hidden','true');
-  };
 })();
 </script>
 
@@ -119,8 +111,6 @@ html.vx-mobile-bootstrap body.main-menu-active #mainMenuScreen.vx-home-screen .v
     if(splash){try{splash.remove();}catch(e){splash.style.display='none';}}
     var menu=document.getElementById('mainMenuScreen');
     if(menu)menu.classList.add('show');
-    var notice=document.getElementById('verixAsfNoticeOverlay');
-    if(notice)notice.setAttribute('aria-hidden','true');
     if(document.body){
       document.body.classList.add('main-menu-active');
       document.body.classList.remove('fixed-workspace-active','consultation-screen-active','cinemometro-page-active','history-page-active');
@@ -6863,8 +6853,6 @@ html body #asfRateWidget .asf-rate-sub[data-window-state="ready"]{
 }
 #seguroResult .asf-app-warn .asf-status-title,#seguroResult .asf-app-warn .asf-status-sub{color:#fff!important}
 @media(max-width:600px){
-  #verixAsfNoticeOverlay .verix-asf-notice-card-title{font-size:23px!important}
-  #verixAsfNoticeOverlay .verix-asf-alert-copy{font-size:14px!important}
   #seguroResult .asf-success-hero{gap:10px!important}
   .searchbar #MatriculaVeiculo{letter-spacing:.09em!important}
 }
@@ -7704,169 +7692,7 @@ html body .main.consultation-fixed-active .panel.insurance #asfRateWidget .asf-r
 }
 html body .main.consultation-fixed-active .panel.insurance #asfRateWidget.high .asf-rate-main{color:#ff5c73!important;}
 html body .main.consultation-fixed-active .panel.insurance #asfRateWidget.warn .asf-rate-main{color:#ffd24a!important;}
-/* Os estilos de resultado ASF foram consolidados no bloco verix-asf-result-rebuilt-v1. */
-/* ===== AVISO ASF — apresentação inicial ===== */
-.verix-asf-notice-overlay{
-  position:fixed;
-  inset:0;
-  z-index:100000;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:24px;
-  background:radial-gradient(circle at center, rgba(19,54,65,.18), rgba(0,0,0,.78) 70%);
-  backdrop-filter:blur(9px);
-  -webkit-backdrop-filter:blur(9px);
-}
-.verix-asf-notice-overlay[aria-hidden="true"]{display:none;}
-.verix-asf-notice-window{
-  position:relative;
-  width:min(700px,92vw);
-  height:min(680px,88vh);
-  max-height:88vh;
-  display:flex;
-  flex-direction:column;
-  overflow:hidden;
-  box-sizing:border-box;
-  border:1px solid rgba(101,215,232,.28);
-  border-radius:18px;
-  background:linear-gradient(155deg,rgba(10,24,32,.99),rgba(4,11,16,.99));
-  box-shadow:0 32px 100px rgba(0,0,0,.62),0 0 0 1px rgba(255,255,255,.025) inset,0 0 42px rgba(47,171,191,.08);
-  color:#e8eef0;
-  text-align:center;
-}
-.verix-asf-notice-window:before{
-  content:"";
-  position:absolute;
-  left:0;
-  right:0;
-  top:0;
-  height:4px;
-  border-radius:18px 18px 0 0;
-  background:linear-gradient(90deg,#b21d38,#5fd5e6,#00b57c);
-  opacity:.95;
-}
-.verix-asf-notice-top{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:10px;
-  padding:26px 26px 20px;
-  border-bottom:1px solid rgba(255,255,255,.08);
-}
-.verix-asf-notice-title{
-  font:950 21px/1 Arial,sans-serif;
-  letter-spacing:2.2px;
-  color:#ffffff;
-  text-shadow:0 2px 12px rgba(0,0,0,.35);
-}
-.verix-asf-notice-sub{
-  margin-top:0;
-  font:800 8px/1.2 Arial,sans-serif;
-  letter-spacing:1.5px;
-  color:#8fa2aa;
-}
-.verix-asf-notice-badge{
-  flex:0 0 auto;
-  padding:7px 13px;
-  border:1px solid rgba(101,215,232,.30);
-  border-radius:999px;
-  background:rgba(101,215,232,.07);
-  color:#8de3ef;
-  font:900 8px/1 Arial,sans-serif;
-  letter-spacing:1.4px;
-}
-.verix-asf-notice-body{
-  padding:24px 34px 10px;
-  max-width:620px;
-  width:100%;
-  box-sizing:border-box;
-  margin:0 auto;
-  flex:1 1 auto;
-  min-height:0;
-  overflow-y:auto;
-  overscroll-behavior:contain;
-}
-.verix-asf-notice-lead{
-  margin:0 0 18px;
-  font:900 15px/1.55 Arial,sans-serif;
-  color:#f5f8f9;
-}
-.verix-asf-notice-body p{
-  margin:0 auto 14px;
-  font:500 12px/1.65 Arial,sans-serif;
-  color:#c7d3d8;
-  max-width:585px;
-}
-.verix-asf-notice-body p strong{color:#f3f7f8;font-weight:850;}
-.verix-asf-notice-highlight{
-  margin:20px auto 8px;
-  padding:17px 18px;
-  border:1px solid rgba(101,215,232,.13);
-  border-radius:12px;
-  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(101,215,232,.025));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.03);
-}
-.verix-asf-notice-highlight strong{
-  display:block;
-  margin-bottom:5px;
-  font:950 12px/1.3 Arial,sans-serif;
-  letter-spacing:1.2px;
-  color:#ffffff;
-}
-.verix-asf-notice-highlight span{
-  font:500 12px/1.55 Arial,sans-serif;
-  color:#b8c5ca;
-}
-.verix-asf-notice-thanks{
-  margin-top:14px!important;
-  text-align:center;
-  font-weight:800!important;
-  color:#e2eaed!important;
-}
-.verix-asf-notice-footer{
-  position:relative;
-  z-index:2;
-  flex:0 0 auto;
-  display:flex;
-  justify-content:center;
-  padding:12px 24px 18px;
-  background:linear-gradient(180deg,rgba(4,11,16,.72),rgba(4,11,16,.99) 28%);
-  border-top:1px solid rgba(255,255,255,.07);
-  box-shadow:0 -10px 24px rgba(0,0,0,.18);
-}
-.verix-asf-notice-continue{
-  display:inline-flex !important;
-  align-items:center;
-  justify-content:center;
-  visibility:visible !important;
-  opacity:1 !important;
-  min-width:190px;
-  height:44px;
-  padding:0 22px;
-  border:1px solid rgba(101,215,232,.34);
-  border-radius:10px;
-  background:linear-gradient(135deg,#164450,#0d2831);
-  color:#edf8fa;
-  font:950 9px/1 Arial,sans-serif;
-  letter-spacing:1.3px;
-  cursor:pointer;
-  transition:transform .12s ease,filter .12s ease,border-color .12s ease,box-shadow .12s ease;
-  box-shadow:0 8px 22px rgba(0,0,0,.24);
-}
-.verix-asf-notice-continue:hover{filter:brightness(1.13);border-color:#6fe0ee;box-shadow:0 10px 28px rgba(0,0,0,.32),0 0 20px rgba(101,215,232,.08);}
-.verix-asf-notice-continue:active{transform:translateY(1px);}
-@media(max-width:640px){
-  .verix-asf-notice-overlay{padding:14px;}
-  .verix-asf-notice-top{padding:24px 18px 18px;}
-  .verix-asf-notice-title{font-size:18px;}
-  .verix-asf-notice-body{padding:20px 18px 8px;max-width:none;}
-  .verix-asf-notice-lead{font-size:14px;}
-  .verix-asf-notice-body p{font-size:12px;}
-  .verix-asf-notice-footer{padding:12px 18px 18px;}
-  .verix-asf-notice-continue{width:100%;}
-}
+
 /* Perfil de baixo consumo para máquinas operacionais modestamente dimensionadas. */
 html.verix-low-power .cinematic-bg,
 html.verix-low-power .command,
@@ -9810,7 +9636,7 @@ html body.fixed-workspace-active:not(.cinemometro-page-active) .command .brand-n
  const prefs=safeLoad();
  function applyAutoScale(){
  try{
- var notice=document.getElementById('verixAsfNoticeOverlay');
+ var notice=document.getElementById('verixAsfServiceStatusOverlay');
  if(notice&&notice.getAttribute('aria-hidden')==='false'){
    document.body.style.zoom='1';
    return;
@@ -9824,10 +9650,10 @@ html body.fixed-workspace-active:not(.cinemometro-page-active) .command .brand-n
  document.body.style.zoom=z.toFixed(3);
  }catch(_){document.body.style.zoom='';}
  }
- var welcomeZoomTarget=document.getElementById('verixAsfNoticeOverlay');
- if(welcomeZoomTarget&&window.MutationObserver&&!welcomeZoomTarget.__vxZoomObserver){
-   welcomeZoomTarget.__vxZoomObserver=new MutationObserver(function(){applyAutoScale();});
-   welcomeZoomTarget.__vxZoomObserver.observe(welcomeZoomTarget,{attributes:true,attributeFilter:['aria-hidden']});
+ var asfStatusZoomTarget=document.getElementById('verixAsfServiceStatusOverlay');
+ if(asfStatusZoomTarget&&window.MutationObserver&&!asfStatusZoomTarget.__vxZoomObserver){
+   asfStatusZoomTarget.__vxZoomObserver=new MutationObserver(function(){applyAutoScale();});
+   asfStatusZoomTarget.__vxZoomObserver.observe(asfStatusZoomTarget,{attributes:true,attributeFilter:['aria-hidden']});
  }
  function apply(){
  document.body.classList.toggle('theme-light',prefs.theme==='light');
@@ -10021,13 +9847,6 @@ body.theme-light .settings-factory-reset{background:linear-gradient(90deg,rgba(1
     }
 
     if(e.key==='Escape'){
-      if(typeof window.fecharAvisoASFInicial==='function'){
-        var notice=qs('verixAsfNoticeOverlay');
-        if(notice&&notice.getAttribute('aria-hidden')==='false'){
-          window.fecharAvisoASFInicial();
-          return;
-        }
-      }
       if(tryCall('fecharHistorico')) return;
       var close=document.querySelector('.module-overlay.show .module-close,.history-overlay.show .history-close,.module-close');
       if(close&&close.offsetParent!==null) close.click();
@@ -19833,11 +19652,6 @@ html body .toast-notification {
         var overlay=document.getElementById(id);
         if(overlay)overlay.classList.remove('show','cinemometro-fullpage');
       });
-      var mobileNotice=document.getElementById('verixAsfNoticeOverlay');
-      window.fecharAvisoASFInicial=function(){
-        var overlay=document.getElementById('verixAsfNoticeOverlay');
-        if(overlay)overlay.setAttribute('aria-hidden','true');
-      };
     }catch(e){}
     return;
   }
@@ -19850,19 +19664,16 @@ html body .toast-notification {
   */
   var SPLASH_MS = 1200;
   var FADE_MS = 250;
-  var NOTICE_DELAY_MS = 80;
   var started = (typeof window.__verixSplashStarted === 'number') ? window.__verixSplashStarted : performance.now();
   var finished = false;
 
   var splash = document.getElementById('opsBootOverlay');
-  var notice = document.getElementById('verixAsfNoticeOverlay');
   var menu = document.getElementById('mainMenuScreen');
   var main = document.querySelector('.main');
 
   function forceStartupState(){
     if(document.documentElement.classList.contains('verix-startup-recovered')) return;
     try { document.documentElement.classList.add('verix-starting'); } catch(e) {}
-    if (notice) notice.setAttribute('aria-hidden','true');
     if (menu) menu.classList.remove('show');
     document.body.classList.remove(
       'main-menu-active',
@@ -19918,8 +19729,6 @@ html body .toast-notification {
 
         /* Garante que o menu aparece antes do aviso. */
         requestAnimationFrame(function(){
-          var o=document.getElementById('verixAsfNoticeOverlay');
-          if (o) o.setAttribute('aria-hidden','true');
           try { document.dispatchEvent(new CustomEvent('verix:boot-complete')); } catch(e) {}
         });
       });
@@ -19941,12 +19750,6 @@ html body .toast-notification {
   } else {
     startTimer();
   }
-
-  window.fecharAvisoASFInicial=function(){
-    var o=document.getElementById('verixAsfNoticeOverlay');
-    if(o) o.setAttribute('aria-hidden','true');
-  };
-
 })();
 </script>
 
