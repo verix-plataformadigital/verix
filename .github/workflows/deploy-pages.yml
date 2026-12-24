@@ -72,7 +72,7 @@ jobs:
 
       - name: Build secure release
         env:
-          VERIX_CACHE_VERSION: "1.5-cache-20261219-popup-fix" # Bypass previously cached application HTML.
+          VERIX_CACHE_VERSION: "1.5-cache-20261224-asf-service-notice" # Refresh the application entry URL for this release.
         run: npm run build:secure
 
       - name: Verify secure build
