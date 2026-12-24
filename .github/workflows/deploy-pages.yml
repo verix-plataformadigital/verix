@@ -17,6 +17,7 @@ on:
       - "AI-ACCESS-POLICY.md"
       - "tools/build-secure-release.mjs"
       - "tools/verify-admin-pwa-assets.mjs"
+      - "tools/verify-asf-client-security-headers.mjs"
       - "package.json"
       - "package-lock.json"
       # Validate changes to this deployment workflow itself as well.
@@ -78,6 +79,9 @@ jobs:
 
       - name: Verify Admin PWA upstream asset map
         run: node tools/verify-admin-pwa-assets.mjs
+
+      - name: Verify ASF client security headers and relay CORS
+        run: node tools/verify-asf-client-security-headers.mjs
 
       - name: Verify secure build
         shell: bash
