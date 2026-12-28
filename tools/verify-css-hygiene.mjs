@@ -8,6 +8,12 @@ const mobileAdapter = read("verix-mobile.js");
 
 const appMarkupAndScripts = app.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "");
 const adminMarkupAndScripts = admin.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "");
+const rawRuntime = [
+  appMarkupAndScripts,
+  adminMarkupAndScripts,
+  mobileAdapter
+].join("\n");
+
 const cssSources = [
   { file: "verix-mobile.css", css: read("verix-mobile.css"), order: -1 },
   { file: "verix-app.html", css: null, order: 0 },
@@ -407,11 +413,6 @@ const cssText = [
   adminStyles.map((block) => block.css).join("\n")
 ].join("\n");
 
-const rawRuntime = [
-  appMarkupAndScripts,
-  adminMarkupAndScripts,
-  mobileAdapter
-].join("\n");
 
 const reintroducedCss = retiredSelectors.filter((selector) =>
   cssText.includes(selector)
