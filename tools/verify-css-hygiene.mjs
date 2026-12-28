@@ -285,48 +285,67 @@ const adminRules = adminStyles.flatMap((block) =>
 const canonicalSelector = (selector) =>
   selector.replace(/\s+/g, " ").replace(/\s*([>+~])\s*/g, "$1").trim();
 
-function isOverridden(rule, selector, declaration, rules) {
-  return rules.some((later) => {
-    const laterInSourceOrder =
-      later.order > rule.order ||
-      (later.order === rule.order && later.offset > rule.offset);
+function buildOverrideIndex(rules) {
+  const index = new Map();
 
-    return laterInSourceOrder &&
-      later.context === rule.context &&
-      later.selectors.some((candidate) =>
-        canonicalSelector(candidate) === canonicalSelector(selector)
-      ) &&
-      later.declarations.some((candidate) =>
-        candidate.prop === declaration.prop &&
-        (candidate.important || !declaration.important)
-      );
-  });
+  for (const rule of rules) {
+    for (const selector of rule.selectors) {
+      const normalized = canonicalSelector(selector);
+      for (const declaration of rule.declarations) {
+        const key = `${rule.context}\u0000${normalized}\u0000${declaration.prop}`;
+        let entry = index.get(key);
+        if (!entry) {
+          entry = { lastAny: null, lastImportant: null };
+          index.set(key, entry);
+        }
+
+        const position = { order: rule.order, offset: rule.offset };
+        entry.lastAny = position;
+        if (declaration.important) entry.lastImportant = position;
+      }
+    }
+  }
+
+  return index;
 }
 
-function collectFullyOverridden(rules) {
+function isOverridden(rule, selector, declaration, index) {
+  const key = `${rule.context}\u0000${canonicalSelector(selector)}\u0000${declaration.prop}`;
+  const entry = index.get(key);
+  const later = declaration.important ? entry?.lastImportant : entry?.lastAny;
+
+  return Boolean(later && (
+    later.order > rule.order ||
+    (later.order === rule.order && later.offset > rule.offset)
+  ));
+}
+
+function collectFullyOverridden(rules, overrideIndex) {
   return rules.filter((rule) =>
     rule.declarations.length > 0 &&
     rule.selectors.length > 0 &&
     rule.selectors.every((selector) =>
       rule.declarations.every((declaration) =>
-        isOverridden(rule, selector, declaration, rules)
+        isOverridden(rule, selector, declaration, overrideIndex)
       )
     )
   );
 }
 
 const appCascadeRules = [...mobileRules, ...appRules];
+const appOverrideIndex = buildOverrideIndex(appCascadeRules);
+const adminOverrideIndex = buildOverrideIndex(adminRules);
 const deadCascadeRules = [
-  ...collectFullyOverridden(appCascadeRules),
-  ...collectFullyOverridden(adminRules)
+  ...collectFullyOverridden(appCascadeRules, appOverrideIndex),
+  ...collectFullyOverridden(adminRules, adminOverrideIndex)
 ];
 
-function collectFullyOverriddenDeclarations(rules) {
+function collectFullyOverriddenDeclarations(rules, overrideIndex) {
   const redundant = [];
   for (const rule of rules) {
     for (const declaration of rule.declarations) {
       if (rule.selectors.length > 0 && rule.selectors.every((selector) =>
-        isOverridden(rule, selector, declaration, rules)
+        isOverridden(rule, selector, declaration, overrideIndex)
       )) {
         redundant.push({
           source: rule.source,
@@ -341,8 +360,8 @@ function collectFullyOverriddenDeclarations(rules) {
 }
 
 const deadCascadeDeclarations = [
-  ...collectFullyOverriddenDeclarations(appCascadeRules),
-  ...collectFullyOverriddenDeclarations(adminRules)
+  ...collectFullyOverriddenDeclarations(appCascadeRules, appOverrideIndex),
+  ...collectFullyOverriddenDeclarations(adminRules, adminOverrideIndex)
 ];
 
 function collectOrphanClassSelectors(rules, runtime) {
