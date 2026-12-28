@@ -17828,13 +17828,13 @@ html body #seguroResult > .asf-app-warn .asf-actions .aux-btn.secondary{
   }
   html body #verixAsfServiceStatusOverlay .vx-asf-status-label{
     display:inline-flex!important;align-items:center!important;gap:7px!important;
-    padding:7px 10px!important;border:1px solid rgba(226,177,76,.38)!important;border-radius:99px!important;
-    background:rgba(226,177,76,.09)!important;color:#f0cc7d!important;
+    padding:7px 10px!important;border:1px solid rgba(89,205,136,.40)!important;border-radius:99px!important;
+    background:rgba(58,180,112,.12)!important;color:#a5e8bc!important;
     font:800 10px/1 Arial,sans-serif!important;letter-spacing:1px!important;
   }
   html body #verixAsfServiceStatusOverlay .vx-asf-status-label:before{
     content:""!important;display:inline-block!important;width:7px!important;height:7px!important;
-    border-radius:50%!important;background:#e6b34f!important;
+    border-radius:50%!important;background:#58d68d!important;
   }
   html body #verixAsfServiceStatusOverlay .vx-asf-status-close{
     display:grid!important;place-items:center!important;flex:0 0 34px!important;width:34px!important;height:34px!important;
@@ -17844,8 +17844,8 @@ html body #seguroResult > .asf-app-warn .asf-actions .aux-btn.secondary{
   }
   html body #verixAsfServiceStatusOverlay .vx-asf-status-icon{
     display:grid!important;place-items:center!important;width:44px!important;height:44px!important;
-    margin:0 0 15px!important;border:1px solid rgba(230,179,79,.38)!important;border-radius:12px!important;
-    background:rgba(230,179,79,.10)!important;color:#efc56e!important;
+    margin:0 0 15px!important;border:1px solid rgba(89,205,136,.42)!important;border-radius:12px!important;
+    background:rgba(58,180,112,.13)!important;color:#93e8ae!important;
     font:900 24px/1 Arial,sans-serif!important;
   }
   html body #verixAsfServiceStatusOverlay .vx-asf-status-title{
@@ -17856,12 +17856,12 @@ html body #seguroResult > .asf-app-warn .asf-actions .aux-btn.secondary{
     margin:0 0 13px!important;color:#c5d3ca!important;font:450 14px/1.65 Inter,"Segoe UI",Arial,sans-serif!important;
   }
   html body #verixAsfServiceStatusOverlay .vx-asf-status-origin{
-    margin:4px 0 13px!important;padding:13px 15px!important;border-left:3px solid #d5a848!important;
+    margin:4px 0 13px!important;padding:13px 15px!important;border-left:3px solid #43a66e!important;
     border-radius:0 8px 8px 0!important;background:rgba(255,255,255,.045)!important;
     color:#e4ece6!important;font:500 13px/1.6 Inter,"Segoe UI",Arial,sans-serif!important;
   }
   html body #verixAsfServiceStatusOverlay .vx-asf-status-origin strong{
-    display:block!important;margin:0 0 4px!important;color:#f0cc7d!important;
+    display:block!important;margin:0 0 4px!important;color:#a5e8bc!important;
     font:800 10px/1.3 Arial,sans-serif!important;letter-spacing:.8px!important;text-transform:uppercase!important;
   }
   html body #verixAsfServiceStatusOverlay .vx-asf-status-footnote{
@@ -17898,21 +17898,21 @@ html body #seguroResult > .asf-app-warn .asf-actions .aux-btn.secondary{
   <section class="vx-asf-status-dialog" role="dialog" aria-modal="true"
     aria-labelledby="vxAsfStatusTitle" aria-describedby="vxAsfStatusDescription">
     <div class="vx-asf-status-head">
-      <span class="vx-asf-status-label">AVISO DE SERVIÇO</span>
+      <span class="vx-asf-status-label">ESTADO OPERACIONAL</span>
       <button type="button" class="vx-asf-status-close" data-vx-asf-close
         onclick="fecharAvisoASFServico()" aria-label="Fechar aviso">×</button>
     </div>
-    <div class="vx-asf-status-icon" aria-hidden="true">!</div>
-    <h2 class="vx-asf-status-title" id="vxAsfStatusTitle">Consulta de seguros temporariamente indisponível</h2>
+    <div class="vx-asf-status-icon" aria-hidden="true">✓</div>
+    <h2 class="vx-asf-status-title" id="vxAsfStatusTitle">VÉRIX operacional — tudo regular e em funcionamento</h2>
     <p class="vx-asf-status-copy" id="vxAsfStatusDescription">
-      O serviço de consulta de seguros da Autoridade de Supervisão de Seguros e Fundos de Pensões (ASF) encontra-se temporariamente indisponível.
+      Os serviços centrais do VÉRIX estão ativos. A telemetria está a responder e a integração ASF já concluiu consultas com sucesso.
     </p>
     <div class="vx-asf-status-origin">
-      <strong>Esclarecimento</strong>
-      A indisponibilidade tem origem no serviço externo da ASF e não está relacionada com o funcionamento da plataforma VÉRIX.
+      <strong>Monitorização da integração ASF</strong>
+      Foram detetadas recusas HTTP 403 por identificador de versão/build inválido em algumas chamadas. Nas chamadas aceites, o proxy recebeu respostas HTTP 200 da ASF. A monitorização acompanha os novos registos para identificar a origem das recusas.
     </div>
     <p class="vx-asf-status-footnote">
-      Enquanto a situação se mantiver, não será possível obter confirmação de seguro através desta integração. A impossibilidade de consulta não deve ser interpretada como ausência de seguro.
+      Se uma consulta falhar, não interprete a ausência de resposta como ausência de seguro. Confirme sempre pelos meios oficiais.
     </p>
     <div class="vx-asf-status-actions">
       <button type="button" class="vx-asf-status-confirm" data-vx-asf-close
