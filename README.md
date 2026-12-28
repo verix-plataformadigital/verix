@@ -17,6 +17,7 @@ Para uso portátil Windows, utilizar o projecto em `windows/VerixPortable/`.
 | `verix-mobile.html` | Compatibilidade de entrada móvel |
 | `verix-mobile.js/css` | Camada responsiva |
 | `admin_v2.html` | Consola administrativa |
+| `supabase/functions/verix-admin-pwa` | Proxy allowlisted dos recursos da PWA Admin |
 | `supabase/functions/telemetry-v2` | Telemetria e presença |
 | `supabase/functions/verix-gate-v1` | Emissão de tokens de cliente |
 | `supabase/functions/asf-proxy-v1` | Relay servidor-servidor para ASF |
@@ -24,6 +25,7 @@ Para uso portátil Windows, utilizar o projecto em `windows/VerixPortable/`.
 | `supabase/functions/stats-v2` | Métricas e dashboard |
 | `supabase/functions/hourly-history-v2` | Histórico horário |
 | `tools/build-secure-release.mjs` | Build de produção |
+| `tools/verify-admin-pwa-assets.mjs` | Validação das rotas e ficheiros da PWA Admin |
 | `windows/VerixPortable/` | Host WebView2 |
 
 ## Desenvolvimento e publicação

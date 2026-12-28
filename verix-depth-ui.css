@@ -470,8 +470,7 @@ html body #seguroResult .asf-diag {
 
 /* Sem seguro: vermelho vivo de proibição. Erro/estado desconhecido: âmbar. */
 html body #seguroResult > .asf-app-no,
-html body #seguroResult > .asf-app-warn,
-html body #seguroResult > .asf-app-error {
+html body #seguroResult > .asf-app-warn{
   color: #18262e !important;
   border-radius: 16px !important;
   padding: 13px !important;
@@ -518,8 +517,7 @@ html body #seguroResult > .asf-app-no .asf-status-sub {
   text-align: center !important;
 }
 html body #seguroResult > .asf-app-warn .asf-status-card.warn,
-html body #seguroResult > .asf-app-warn .asf-status-card,
-html body #seguroResult > .asf-app-error .asf-status-card {
+html body #seguroResult > .asf-app-warn .asf-status-card{
   background: linear-gradient(125deg,#fff2c8,#ffe29a) !important;
   border: 1px solid #e3ae39 !important;
   border-left: 4px solid #f4b400 !important;
@@ -527,20 +525,17 @@ html body #seguroResult > .asf-app-error .asf-status-card {
   color: #573900 !important;
   box-shadow: 0 5px 14px rgba(141,94,0,.12),inset 0 1px 0 rgba(255,255,255,.8) !important;
 }
-html body #seguroResult > .asf-app-warn .asf-status-title,
-html body #seguroResult > .asf-app-error .asf-status-title {
+html body #seguroResult > .asf-app-warn .asf-status-title{
   color: #704600 !important;
   -webkit-text-fill-color: #704600 !important;
   font-weight: 950 !important;
 }
-html body #seguroResult > .asf-app-warn .asf-status-sub,
-html body #seguroResult > .asf-app-error .asf-status-sub {
+html body #seguroResult > .asf-app-warn .asf-status-sub{
   color: #644d23 !important;
   -webkit-text-fill-color: #644d23 !important;
 }
 html body #seguroResult > .asf-app-no .asf-note,
-html body #seguroResult > .asf-app-warn .asf-note,
-html body #seguroResult > .asf-app-error .asf-note {
+html body #seguroResult > .asf-app-warn .asf-note{
   border-color: #e0e8ea !important;
   background: #f7fafb !important;
   color: #536a74 !important;
@@ -728,8 +723,8 @@ html body section.panel.insurance #seguroResult {
     linear-gradient(145deg,#e7eeee 0%,#f7fafa 48%,#dce7e9 100%) !important;
 }
 html body section.panel.insurance #seguroResult::before {
-  content: "VERIFICAÇÃO OFICIAL  /  CANAL ASF" !important;
-  display: block !important;
+  
+  
   margin: 0 auto 9px !important;
   max-width: 620px !important;
   color: #526a72 !important;
@@ -740,8 +735,7 @@ html body section.panel.insurance #seguroResult::before {
 }
 html body section.panel.insurance #seguroResult > .asf-operational-result,
 html body section.panel.insurance #seguroResult > .asf-app-no,
-html body section.panel.insurance #seguroResult > .asf-app-warn,
-html body section.panel.insurance #seguroResult > .asf-app-error {
+html body section.panel.insurance #seguroResult > .asf-app-warn{
   max-width: 620px !important;
   width: 100% !important;
   margin: 0 auto !important;
@@ -906,8 +900,7 @@ html body section.panel.insurance #seguroResult > .asf-operational-result .asf-d
 /* Botão principal com volume real, não o botão secundário cinzento antigo. */
 html body section.panel.insurance #seguroResult > .asf-operational-result .asf-operational-actions .aux-btn,
 html body section.panel.insurance #seguroResult > .asf-app-no .asf-actions .aux-btn,
-html body section.panel.insurance #seguroResult > .asf-app-warn .asf-actions .aux-btn,
-html body section.panel.insurance #seguroResult > .asf-app-error .asf-actions .aux-btn {
+html body section.panel.insurance #seguroResult > .asf-app-warn .asf-actions .aux-btn{
   min-height: 46px !important;
   padding: 13px 20px !important;
   border: 1px solid #008b40 !important;
@@ -991,8 +984,7 @@ html body section.panel.insurance #seguroResult > .asf-app-no .asf-status-sub {
   font: 750 10px/1.5 Arial,sans-serif !important;
   text-align: center !important;
 }
-html body section.panel.insurance #seguroResult > .asf-app-warn .asf-status-card.warn,
-html body section.panel.insurance #seguroResult > .asf-app-error .asf-status-card {
+html body section.panel.insurance #seguroResult > .asf-app-warn .asf-status-card.warn{
   min-height: 120px !important;
   padding: 18px !important;
   border: 1px solid #f0ba48 !important;
@@ -1002,8 +994,7 @@ html body section.panel.insurance #seguroResult > .asf-app-error .asf-status-car
   color: #573900 !important;
   box-shadow: 0 8px 16px rgba(141,94,0,.13),inset 0 1px 0 #fff !important;
 }
-html body section.panel.insurance #seguroResult > .asf-app-warn .asf-status-title,
-html body section.panel.insurance #seguroResult > .asf-app-error .asf-status-title {
+html body section.panel.insurance #seguroResult > .asf-app-warn .asf-status-title{
   color: #704600 !important;
   -webkit-text-fill-color: #704600 !important;
   font-size: 21px !important;
@@ -1015,9 +1006,8 @@ html body section.panel.insurance #seguroResult > .asf-app-error .asf-status-tit
     padding: 9px !important;
   }
   html body section.panel.insurance #seguroResult > .asf-operational-result,
-  html body section.panel.insurance #seguroResult > .asf-app-no,
-  html body section.panel.insurance #seguroResult > .asf-app-warn,
-  html body section.panel.insurance #seguroResult > .asf-app-error {
+html body section.panel.insurance #seguroResult > .asf-app-no,
+html body section.panel.insurance #seguroResult > .asf-app-warn{
     padding: 10px !important;
     gap: 10px !important;
     border-radius: 14px !important;
@@ -1523,8 +1513,7 @@ html body .main section.panel.insurance #seguroResult > .asf-operational-result 
 /* Buttons: the primary action looks pressable and has a real pressed state. */
 html body .main section.panel.insurance #seguroResult > .asf-operational-result .asf-operational-actions .aux-btn,
 html body .main section.panel.insurance #seguroResult > .asf-app-no .asf-actions .aux-btn,
-html body .main section.panel.insurance #seguroResult > .asf-app-warn .asf-actions .aux-btn,
-html body .main section.panel.insurance #seguroResult > .asf-app-error .asf-actions .aux-btn {
+html body .main section.panel.insurance #seguroResult > .asf-app-warn .asf-actions .aux-btn{
   min-height: 45px !important;
   padding: 12px 19px !important;
   border: 1px solid #67ff9b !important;
@@ -1642,8 +1631,7 @@ html body .main section.panel.insurance #seguroResult > .asf-app-no .asf-status-
   font: 800 10px/1.5 Arial,sans-serif !important;
   text-align: center !important;
 }
-html body .main section.panel.insurance #seguroResult > .asf-app-warn .asf-status-card.warn,
-html body .main section.panel.insurance #seguroResult > .asf-app-error .asf-status-card {
+html body .main section.panel.insurance #seguroResult > .asf-app-warn .asf-status-card.warn{
   min-height: 125px !important;
   padding: 19px !important;
   border: 1px solid #ffe08a !important;
@@ -1653,14 +1641,12 @@ html body .main section.panel.insurance #seguroResult > .asf-app-error .asf-stat
   color: #382200 !important;
   box-shadow: 0 9px 18px rgba(153,93,0,.25),inset 0 1px 0 rgba(255,255,255,.56),inset 0 -3px 0 rgba(94,55,0,.18) !important;
 }
-html body .main section.panel.insurance #seguroResult > .asf-app-warn .asf-status-title,
-html body .main section.panel.insurance #seguroResult > .asf-app-error .asf-status-title {
+html body .main section.panel.insurance #seguroResult > .asf-app-warn .asf-status-title{
   color: #432900 !important;
   -webkit-text-fill-color: #432900 !important;
   font-size: 21px !important;
 }
-html body .main section.panel.insurance #seguroResult > .asf-app-warn .asf-status-sub,
-html body .main section.panel.insurance #seguroResult > .asf-app-error .asf-status-sub {
+html body .main section.panel.insurance #seguroResult > .asf-app-warn .asf-status-sub{
   color: #442d08 !important;
   -webkit-text-fill-color: #442d08 !important;
 }
@@ -1821,38 +1807,9 @@ html body #mainMenuScreen.vx-home-screen .vx-home-values i {
 }
 
 /* Assinatura no canto inferior direito: discreta, legível e com presença. */
-html body #mainMenuScreen.vx-home-screen .vx-home-footer-credit {
-  display: inline-flex !important;
-  flex: 0 0 auto !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 7px !important;
-  min-width: 0 !important;
-  min-height: 36px !important;
-  margin-left: 2px !important;
-  padding: 0 11px !important;
-  border: 1px solid rgba(103,214,160,.48) !important;
-  border-radius: 7px !important;
-  background: linear-gradient(145deg,#153426,#0d2119 62%,#11251d) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.09),0 3px 10px rgba(0,0,0,.22),0 0 13px rgba(74,205,139,.06) !important;
-  color: #b9d5c5 !important;
-  font: 800 9px/1.15 Inter,"Segoe UI",Arial,sans-serif !important;
-  letter-spacing: .25px !important;
-  white-space: nowrap !important;
-}
-html body #mainMenuScreen.vx-home-screen .vx-home-footer-credit > span {
-  color: #9ebbad !important;
-  font-size: 7px !important;
-  font-weight: 900 !important;
-  letter-spacing: .75px !important;
-}
-html body #mainMenuScreen.vx-home-screen .vx-home-footer-credit strong {
-  color: #f0fff5 !important;
-  font-size: 10px !important;
-  font-weight: 950 !important;
-  letter-spacing: .2px !important;
-  text-shadow: 0 0 10px rgba(103,214,160,.13) !important;
-}
+
+
+
 html body.theme-light #mainMenuScreen.vx-home-screen .vx-home-values {
   border-color: #c6d8cc !important;
   background: linear-gradient(180deg,rgba(255,255,255,.8),rgba(233,243,237,.7)) !important;
@@ -1863,18 +1820,13 @@ html body.theme-light #mainMenuScreen.vx-home-screen .vx-home-values span {
   text-shadow: none !important;
 }
 html body.theme-light #mainMenuScreen.vx-home-screen .vx-home-footer-credit {
-  border-color: #a7cbb5 !important;
-  background: linear-gradient(145deg,#e7f4eb,#d9ebdf) !important;
+  
+  
   color: #365644 !important;
-  box-shadow: inset 0 1px 0 #fff,0 2px 7px rgba(29,65,43,.08) !important;
+  
 }
-html body.theme-light #mainMenuScreen.vx-home-screen .vx-home-footer-credit > span {
-  color: #587b64 !important;
-}
-html body.theme-light #mainMenuScreen.vx-home-screen .vx-home-footer-credit strong {
-  color: #173b25 !important;
-  text-shadow: none !important;
-}
+
+
 
 /* Compact layouts: keep the credit visible without pushing the footer off-screen. */
 @media (max-width:1120px) {
@@ -1887,10 +1839,7 @@ html body.theme-light #mainMenuScreen.vx-home-screen .vx-home-footer-credit stro
     flex: 1 1 100% !important;
     text-align: center !important;
   }
-  html body #mainMenuScreen.vx-home-screen .vx-home-footer-credit {
-    order: 4 !important;
-    margin-left: auto !important;
-  }
+  
   html body #mainMenuScreen.vx-home-screen .vx-home-values {
     margin-bottom: clamp(44px,10vh,88px) !important;
   }
@@ -1913,18 +1862,11 @@ html body.theme-light #mainMenuScreen.vx-home-screen .vx-home-footer-credit stro
     flex-basis: 8px !important;
     width: 8px !important;
   }
-  html body #mainMenuScreen.vx-home-screen .vx-home-footer-credit {
-    order: 4 !important;
-    margin-left: auto !important;
-    min-height: 34px !important;
-    padding: 0 9px !important;
-  }
+  
   html body #mainMenuScreen.vx-home-screen .vx-home-footer-credit > span {
     font-size: 6.5px !important;
   }
-  html body #mainMenuScreen.vx-home-screen .vx-home-footer-credit strong {
-    font-size: 9px !important;
-  }
+  
 }
 
 
@@ -2177,7 +2119,7 @@ html body #mainMenuScreen.vx-home-screen .vx-home-brand-line h1 {
   letter-spacing: 2.7px !important;
   text-shadow: 0 2px 0 rgba(0,0,0,.76),0 0 24px rgba(104,255,178,.15) !important;
 }
-html body #mainMenuScreen.vx-home-screen .vx-home-brand-divider { display: none !important; }
+
 html body #mainMenuScreen.vx-home-screen .vx-home-service-name {
   display: inline-flex !important;
   align-items: center !important;

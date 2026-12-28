@@ -58,6 +58,9 @@ jobs:
           VERIX_BUILD_ID: ${{ inputs.build_id || '1.5-sec-20261202-a' }}
         run: npm run build:secure
 
+      - name: Verify Admin PWA upstream asset map
+        run: node tools/verify-admin-pwa-assets.mjs
+
       - name: Upload dist artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

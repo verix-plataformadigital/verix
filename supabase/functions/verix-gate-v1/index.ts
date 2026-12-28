@@ -48,12 +48,9 @@ function consumeLocalGateRateLimit(key: string): boolean {
 async function isBuildRegistered(buildId: string): Promise<"allowed" | "blocked" | "unavailable"> {
   if (!SUPABASE_URL) return "unavailable";
 
-  // Public RPC returns only a boolean; it never exposes registry rows.
-  // EXECUTE is explicitly granted to anon/authenticated/service_role.
-  const apiKey =
-    Deno.env.get("SUPABASE_ANON_KEY") ||
-    Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ||
-    SERVICE_KEY;
+  // Internal authorization lookup: call with the server-side service key only.
+  // Browser roles must not execute this SECURITY DEFINER RPC directly.
+  const apiKey = SERVICE_KEY;
   if (!apiKey) return "unavailable";
 
   try {
