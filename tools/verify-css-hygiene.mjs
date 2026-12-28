@@ -348,10 +348,10 @@ function collectOrphanClassSelectors(rules, runtime) {
     for (const selector of rule.selectors) {
       // Functional selectors and class-substring attribute selectors need
       // runtime-aware evaluation; leave them to browser-level coverage.
-      if (/(?:\\\\:|:)(?:is|where|not|has)\\(/.test(selector)) continue;
-      if (/\\[\\s*(?:class|id)\\s*[*^$~|]?=/.test(selector)) continue;
+      if (/(?:\\:|:)(?:is|where|not|has)\(/.test(selector)) continue;
+      if (/\[\s*(?:class|id)\s*[*^$~|]?=/.test(selector)) continue;
 
-      const classes = [...selector.matchAll(/\\.([A-Za-z_-][\\w-]*)/g)]
+      const classes = [...selector.matchAll(/\.([A-Za-z_-][\w-]*)/g)]
         .map((match) => match[1]);
       if (!classes.length) continue;
 
@@ -434,7 +434,7 @@ if (deadCascadeDeclarations.length) {
     `${entry.source} [${entry.block}] ${entry.selector} — ${entry.property}`
   );
   throw new Error(
-    `Superseded CSS declarations remain (${deadCascadeDeclarations.length}):\\n${examples.join("\\n")}`
+    `Superseded CSS declarations remain (${deadCascadeDeclarations.length}):\n${examples.join("\n")}`
   );
 }
 
@@ -443,7 +443,7 @@ if (orphanClassSelectors.length) {
     `${entry.source} [${entry.block}] ${entry.selector}`
   );
   throw new Error(
-    `Orphan CSS class selectors remain (${orphanClassSelectors.length}):\\n${examples.join("\\n")}`
+    `Orphan CSS class selectors remain (${orphanClassSelectors.length}):\n${examples.join("\n")}`
   );
 }
 
