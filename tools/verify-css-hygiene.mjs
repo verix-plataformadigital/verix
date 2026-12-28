@@ -494,6 +494,17 @@ if (obsoleteCinFound.length) {
 if (!app.includes("window.cinAtualizarRegime=function")) {
   throw new Error("Cinemometer vehicle selector handler is missing");
 }
+const statusNoticeStart = app.lastIndexOf('<div id="verixAsfServiceStatusOverlay"');
+const statusNotice = statusNoticeStart >= 0 ? app.slice(statusNoticeStart) : "";
+if (!statusNotice.includes("VÉRIX operacional — tudo regular e em funcionamento")) {
+  throw new Error("The VÉRIX operational status notice is missing or has reverted");
+}
+if (statusNotice.includes("temporariamente indisponível")) {
+  throw new Error("The retired ASF outage notice has been reintroduced");
+}
+if (!statusNotice.includes("identificador de versão/build inválido")) {
+  throw new Error("The ASF build-validation monitoring note is missing");
+}
 const reintroducedScripts = retiredScripts.filter((id) =>
   app.includes(`<script id="${id}"`)
 );
