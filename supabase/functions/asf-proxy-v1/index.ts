@@ -322,18 +322,41 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const buildId = cleanText(req.headers.get("x-verix-build-id"), 80);
-    if (!/^1\.5-sec-(?:\d{8}-[a-z0-9-]{1,20}|[0-9]{1,8}-[a-f0-9]{7,64})$/i.test(buildId)) {
-      return json({ ok: false, error: "invalid_build" }, 403, req);
+    // The browser Fetch client deliberately uses a text/plain JSON body to
+    // avoid a CORS preflight. Accept the signed auth fields from that body,
+    // while retaining header support for legacy WinHTTP clients.
+    const contentLength = Number(req.headers.get("content-length") || 0);
+    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+      return json({ ok: false, error: "payload_too_large" }, 413, req);
     }
 
-    const token = cleanText(req.headers.get("x-verix-client-token"), 4096);
     let bodyPreview: any = null;
     try {
       const raw = await req.clone().text();
+      if (raw && new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
+        return json({ ok: false, error: "payload_too_large" }, 413, req);
+      }
       bodyPreview = raw ? JSON.parse(raw) : null;
     } catch (_) {}
 
+    const headerBuildId = cleanText(req.headers.get("x-verix-build-id"), 80);
+    const bodyBuildId = cleanText(bodyPreview?.buildId, 80);
+    const buildId = headerBuildId || bodyBuildId;
+    const buildIdSource = headerBuildId ? "header" : (bodyBuildId ? "body" : "missing");
+    if (!/^1\.5-sec-(?:\d{8}-[a-z0-9-]{1,20}|[0-9]{1,8}-[a-f0-9]{7,64})$/i.test(buildId)) {
+      console.warn("verix_asf_build_rejected", JSON.stringify({
+        reason: "invalid_build",
+        buildIdSource,
+        headerPresent: Boolean(headerBuildId),
+        bodyPresent: Boolean(bodyBuildId)
+      }));
+      return json({ ok: false, error: "invalid_build" }, 403, req);
+    }
+
+    const headerToken = cleanText(req.headers.get("x-verix-client-token"), 4096);
+    const bodyToken = cleanText(bodyPreview?.clientToken, 4096);
+    const token = headerToken || bodyToken;
+    const tokenSource = headerToken ? "header" : (bodyToken ? "body" : "missing");
     const installationId = cleanText(bodyPreview?.installationId, 120);
     if (!installationId || !(await verifyClientToken(
       token,
@@ -341,15 +364,21 @@ Deno.serve(async (req: Request) => {
       installationId,
       origin
     ))) {
+      console.warn("verix_asf_client_auth_rejected", JSON.stringify({
+        reason: installationId ? "invalid_client_token" : "missing_installation_id",
+        buildIdSource,
+        tokenSource,
+        originPresent: Boolean(origin)
+      }));
       return json({ ok: false, error: "client_not_authorized" }, 401, req);
     }
 
-    const contentLength = Number(req.headers.get("content-length") || 0);
-    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
-      return json({ ok: false, error: "payload_too_large" }, 413, req);
-    }
-
     const body = await req.json().catch(() => null);
+    if (body && typeof body === "object") {
+      // Authentication material is not needed by the ASF request builder.
+      delete body.clientToken;
+      delete body.buildId;
+    }
     const plate = normalizePlate(body?.matricula);
     const date = validDate(body?.date);
 
