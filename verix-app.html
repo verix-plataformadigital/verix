@@ -2160,7 +2160,7 @@ function submitConjunto(event) {
       if (pacingFailure && pacingFailure.error === 'asf_pacing_unavailable') {
         diag.asfErrorType = 'asf_pacing_unavailable';
         diag.asfMessage = 'O relay Supabase não conseguiu reservar um lugar para enviar o pedido à ASF; a consulta não foi enviada ao serviço.';
-      } else if (pacingFailure && pacingFailure.error === 'asf_relay_circuit_open') {
+      } else if (pacingFailure && (pacingFailure.error === 'asf_relay_circuit_open' || pacingFailure.error === 'asf_circuit_state_unavailable')) {
         diag.asfErrorType = 'service_unavailable';
         diag.asfMessage = String(pacingFailure.message || 'O serviço ASF está temporariamente indisponível. Tente novamente mais tarde.');
       } else {
