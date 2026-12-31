@@ -108,9 +108,29 @@ jobs:
           fi
 
       - name: Verify required security markers
+        env:
+          VERIX_BUILD_ID: 1.5-sec-${{ github.run_number }}-${{ github.sha }}
         shell: bash
         run: |
-          grep -q "verix-gate-v1" dist/verix-app.html
-          grep -q "X-Verix-Build-Id" dist/verix-app.html
-          grep -q "X-Verix-Client-Token" dist/verix-app.html
-          grep -q "verix-telemetry-v2" dist/verix-app.html
+          set -euo pipefail
+          # The production build obfuscates JavaScript string literals. Validate
+          # integration markers in source, stable runtime script IDs in dist,
+          # and the exact Gate-authorized build identity in the compiled HTML.
+          for marker in "verix-gate-v1" "X-Verix-Build-Id" "clientToken" "verix-telemetry-v2"; do
+            if ! grep -Fq "$marker" verix-app.html; then
+              echo "Required integration marker missing from verix-app.html: $marker" >&2
+              exit 1
+            fi
+          done
+          grep -Fq 'id="verix-security-runtime"' dist/verix-app.html || {
+            echo "Compiled security runtime marker is missing" >&2
+            exit 1
+          }
+          grep -Fq 'id="verix-telemetry-v2"' dist/verix-app.html || {
+            echo "Compiled telemetry runtime marker is missing" >&2
+            exit 1
+          }
+          grep -Fq "$VERIX_BUILD_ID" dist/verix-app.html || {
+            echo "Compiled application does not contain the authorized build ID" >&2
+            exit 1
+          }

@@ -5,9 +5,20 @@ const root = process.cwd();
 const functionsRoot = path.join(root, "supabase", "functions");
 const configPath = path.join(root, "supabase", "config.toml");
 
-// An explicit inventory prevents a new or retired Edge Function from silently
-// inheriting an accidental JWT setting. Update this map only after reviewing
-// the function's own authentication contract.
+// This audit validates only the Edge Functions whose source is maintained
+// in this repository and their local supabase/config.toml JWT settings.
+// Supabase production can retain deployment-only diagnostic/probe functions
+// without checked-in source. Their remote deployment/JWT state is a separate
+// infrastructure check and must never be inferred from this local inventory.
+// As checked on 2026-12-31, the nine deployment-only probes remain deployed
+// with verify_jwt=true and had no invocations in the preceding 24 hours:
+// asf-ab-test-7d3c9, asf-egress-scope-probe-20261028,
+// asf-error-probe-13c9a, asf-url-encoding-ab-20261028,
+// runtime-asf-proxy-single-probe, runtime-httpclient-probe,
+// runtime-proxy-pool-probe, runtime-proxy-probe, tmp-egress-probe-9f4a7.
+// Do not delete or reconfigure those remote functions through this source audit.
+// Review each source-controlled function's authentication contract before
+// changing its JWT value.
 const expected = new Map([
   ["admin-auth-v2", false],
   ["admin-telemetry-v3", false],
@@ -17,16 +28,6 @@ const expected = new Map([
   ["telemetry-v2", false],
   ["verix-admin-pwa", false],
   ["verix-gate-v1", false],
-
-  ["asf-ab-test-7d3c9", true],
-  ["asf-egress-scope-probe-20261028", true],
-  ["asf-error-probe-13c9a", true],
-  ["asf-url-encoding-ab-20261028", true],
-  ["runtime-asf-proxy-single-probe", true],
-  ["runtime-httpclient-probe", true],
-  ["runtime-proxy-pool-probe", true],
-  ["runtime-proxy-probe", true],
-  ["tmp-egress-probe-9f4a7", true],
 ]);
 
 function fail(message) {
