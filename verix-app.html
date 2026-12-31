@@ -1882,6 +1882,12 @@ function submitConjunto(event) {
               } else if (relayErrorBody && relayErrorBody.error === 'proxy_rejected_or_replaced') {
                 tentativa.errorType = 'proxy_rejected_or_replaced';
                 tentativa.message = String(relayErrorBody.message || 'O proxy Webshare foi rejeitado ou já não está atribuído.');
+              } else if (
+                relayErrorBody &&
+                (relayErrorBody.error === 'asf_relay_circuit_open' || relayErrorBody.error === 'asf_circuit_state_unavailable')
+              ) {
+                tentativa.errorType = 'service_unavailable';
+                tentativa.message = String(relayErrorBody.message || 'O serviço ASF está temporariamente indisponível. Tente novamente mais tarde.');
               } else {
                 tentativa.errorType = res.status === 429
                   ? 'http_429'
@@ -1912,6 +1918,12 @@ function submitConjunto(event) {
             } else if (relayErrorBodyCommon && relayErrorBodyCommon.error === 'proxy_rejected_or_replaced') {
               tentativa.errorType = 'proxy_rejected_or_replaced';
               tentativa.message = String(relayErrorBodyCommon.message || 'O proxy Webshare foi rejeitado ou já não está atribuído.');
+            } else if (
+              relayErrorBodyCommon &&
+              (relayErrorBodyCommon.error === 'asf_relay_circuit_open' || relayErrorBodyCommon.error === 'asf_circuit_state_unavailable')
+            ) {
+              tentativa.errorType = 'service_unavailable';
+              tentativa.message = String(relayErrorBodyCommon.message || 'O serviço ASF está temporariamente indisponível. Tente novamente mais tarde.');
             }
           } catch (_) {}
         }
