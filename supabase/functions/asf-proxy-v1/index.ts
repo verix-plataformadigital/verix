@@ -597,7 +597,6 @@ Deno.serve(async (req: Request) => {
         } catch (circuitError) {
           console.error("verix_asf_circuit_failure_state_error", cleanText((circuitError as Error)?.message || circuitError, 180));
         }
-      }
       } else if (
         upstream.status >= 200 &&
         upstream.status < 300 &&
