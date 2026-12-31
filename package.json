@@ -18,6 +18,9 @@
   "overrides": {
     "@vercel/oidc": {
       "@vercel/cli-config": "0.3.6"
+    },
+    "javascript-obfuscator": {
+      "minimatch": "11.0.31"
     }
   }
 }
