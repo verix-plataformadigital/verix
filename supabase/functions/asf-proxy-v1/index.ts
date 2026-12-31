@@ -437,7 +437,7 @@ Deno.serve(async (req: Request) => {
       });
     }
     if (!circuitAdmission.allowed) {
-      const retryAfterSeconds = Math.max(1, Math.ceil(circuitAdmission.retryAfterMs / 1000));
+      const retryAfterSeconds = Math.max(1, Math.ceil(circuitAdmission.retry_after_ms / 1000));
       console.warn("verix_asf_circuit_request_paused", JSON.stringify({
         state: circuitAdmission.state,
         retryAfterSeconds
