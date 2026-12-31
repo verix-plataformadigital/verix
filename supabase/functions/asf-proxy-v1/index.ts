@@ -1,4 +1,4 @@
-import { createUpstreamCircuitBreaker } from "./circuit_breaker.ts";
+import { createUpstreamCircuitClient } from "./circuit_breaker.ts";
 
 const ALLOWED_ORIGINS = new Set([
   "https://verix.vxops.workers.dev",
@@ -12,7 +12,7 @@ function corsHeaders(req: Request) {
     "Access-Control-Allow-Origin": opaqueLocal ? "*" : (ALLOWED_ORIGINS.has(origin) ? origin : ""),
     "Access-Control-Allow-Headers": "content-type,x-verix-build-id,x-verix-client-token",
     "Access-Control-Allow-Methods": "POST,OPTIONS",
-    "Access-Control-Expose-Headers": "X-Verix-ASF-Relay, X-Verix-ASF-Latency-Ms, X-Verix-ASF-Body-Kind, X-Verix-ASF-GraphQL-Errors, X-Verix-ASF-Data-Present, X-Verix-ASF-Nodes-Count, X-Verix-ASF-Route, X-Verix-ASF-Proxy-Index, X-Verix-ASF-Proxy-Count, Retry-After",
+    "Access-Control-Expose-Headers": "X-Verix-ASF-Relay, X-Verix-ASF-Latency-Ms, X-Verix-ASF-Body-Kind, X-Verix-ASF-GraphQL-Errors, X-Verix-ASF-Data-Present, X-Verix-ASF-Nodes-Count, X-Verix-ASF-Route, X-Verix-ASF-Proxy-Index, X-Verix-ASF-Proxy-Count, X-Verix-ASF-Circuit, Retry-After",
     "Cache-Control": "no-store, max-age=0",
     "Vary": "Origin",
     "X-Content-Type-Options": "nosniff",
@@ -36,13 +36,12 @@ const MAX_PROXY_ENDPOINTS = 100;
 // Per-isolate round-robin. Each Edge isolate keeps its own cursor.
 let proxyCursor = Math.floor(Math.random() * 1_000_000);
 
-// Protect the ASF upstream from repeated calls when its TLS/API path is unstable.
-// No request is retried or redirected to another proxy after a transport failure.
-const upstreamCircuit = createUpstreamCircuitBreaker({
-  failureThreshold: 3,
-  failureWindowMs: 20_000,
-  cooldownMs: 60_000,
-  maxCooldownMs: 300_000
+// Shared database-backed circuit state prevents concurrent Edge isolates from
+// continuing to call an unavailable ASF origin.
+const upstreamCircuit = createUpstreamCircuitClient({
+  supabaseUrl: SUPABASE_URL,
+  serviceKey: SERVICE_KEY,
+  timeoutMs: 2500
 });
 
 type ProxyEndpoint = {
@@ -423,7 +422,20 @@ Deno.serve(async (req: Request) => {
       '") { nodes { id entity startDate endDate policy license code logo } } } } } }';
 
     const url = ASF_ORIGIN + ASF_PATH + "?query=" + encodeURIComponent(query);
-    const circuitAdmission = upstreamCircuit.acquire();
+    let circuitAdmission;
+    try {
+      circuitAdmission = await upstreamCircuit.acquire();
+    } catch (error) {
+      console.error("verix_asf_circuit_state_unavailable", cleanText((error as Error)?.message || error, 180));
+      return json({
+        ok: false,
+        error: "asf_circuit_state_unavailable",
+        message: "O controlo de disponibilidade do serviço ASF está temporariamente indisponível. A consulta não foi enviada. Tente novamente mais tarde."
+      }, 503, req, {
+        "Retry-After": "30",
+        "X-Verix-ASF-Circuit": "state-unavailable"
+      });
+    }
     if (!circuitAdmission.allowed) {
       const retryAfterSeconds = Math.max(1, Math.ceil(circuitAdmission.retryAfterMs / 1000));
       console.warn("verix_asf_circuit_request_paused", JSON.stringify({
@@ -572,15 +584,20 @@ Deno.serve(async (req: Request) => {
         (graphqlErrorCount > 0 && !hasGraphQLData);
 
       if (upstreamUnavailable) {
-        const transition = upstreamCircuit.recordFailure();
-        if (transition.opened) {
-          console.warn("verix_asf_circuit_opened", JSON.stringify({
-            reason: upstream.status === 403 || upstream.status === 429
-              ? "upstream_protection_or_rate_limit"
-              : (upstream.status >= 500 ? "upstream_http_5xx" : "upstream_response_invalid"),
-            cooldownMs: transition.retryAfterMs
-          }));
+        try {
+          const transition = await upstreamCircuit.recordFailure();
+          if (transition.opened) {
+            console.warn("verix_asf_circuit_opened", JSON.stringify({
+              reason: upstream.status === 403 || upstream.status === 429
+                ? "upstream_protection_or_rate_limit"
+                : (upstream.status >= 500 ? "upstream_http_5xx" : "upstream_response_invalid"),
+              cooldownSeconds: transition.retry_after_seconds
+            }));
+          }
+        } catch (circuitError) {
+          console.error("verix_asf_circuit_failure_state_error", cleanText((circuitError as Error)?.message || circuitError, 180));
         }
+      }
       } else if (
         upstream.status >= 200 &&
         upstream.status < 300 &&
@@ -588,7 +605,11 @@ Deno.serve(async (req: Request) => {
         graphqlErrorCount === 0 &&
         hasGraphQLData
       ) {
-        upstreamCircuit.recordSuccess();
+        try {
+          await upstreamCircuit.recordSuccess();
+        } catch (circuitError) {
+          console.error("verix_asf_circuit_success_state_error", cleanText((circuitError as Error)?.message || circuitError, 180));
+        }
       }
 
       if (upstream.status !== 200 || bodyKind !== "json" || graphqlErrorCount > 0 || !hasGraphQLData) {
@@ -637,12 +658,16 @@ Deno.serve(async (req: Request) => {
       const causeMessage = redactTransportMessage(errorCause?.message || "");
       const diagnosticMessage = [errorMessage, causeMessage].filter(Boolean).join(" | ");
       const proxyRejected = /407|no_proxies_allocated|proxy authentication|proxy auth required|proxy connect/i.test(diagnosticMessage);
-      const transition = upstreamCircuit.recordFailure();
-      if (transition.opened) {
-        console.warn("verix_asf_circuit_opened", JSON.stringify({
-          reason: proxyRejected ? "proxy_rejected_or_replaced" : (aborted ? "upstream_timeout" : "upstream_network"),
-          cooldownMs: transition.retryAfterMs
-        }));
+      try {
+        const transition = await upstreamCircuit.recordFailure();
+        if (transition.opened) {
+          console.warn("verix_asf_circuit_opened", JSON.stringify({
+            reason: proxyRejected ? "proxy_rejected_or_replaced" : (aborted ? "upstream_timeout" : "upstream_network"),
+            cooldownSeconds: transition.retry_after_seconds
+          }));
+        }
+      } catch (circuitError) {
+        console.error("verix_asf_circuit_failure_state_error", cleanText((circuitError as Error)?.message || circuitError, 180));
       }
       console.error("verix_asf_proxy_transport_failed", JSON.stringify({
         proxyPoolSource: PROXY_POOL_SOURCE,
