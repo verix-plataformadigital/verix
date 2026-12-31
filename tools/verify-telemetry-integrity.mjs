@@ -8,7 +8,7 @@ const cacheCorrection = fs.readFileSync("supabase/migrations/20261103102940_corr
 const admin = fs.readFileSync("admin_v2.html", "utf8");
 const stats = fs.readFileSync("supabase/functions/stats-v2/index.ts", "utf8");
 
-assert.match(endpoint, /@supabase\/supabase-js@2\.118\.0/);
+assert.match(endpoint, /@supabase\/supabase-js@2\.121\.0/);
 assert.match(endpoint, /db:\s*\{\s*retry:\s*false\s*\}/);
 assert.match(endpoint, /\.abortSignal\(AbortSignal\.timeout\(5000\)\)/);
 assert.match(endpoint, /\.abortSignal\(AbortSignal\.timeout\(5000\)\)/);
