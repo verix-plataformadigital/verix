@@ -1,3 +1,5 @@
+import { createUpstreamCircuitBreaker } from "./circuit_breaker.ts";
+
 const ALLOWED_ORIGINS = new Set([
   "https://verix.vxops.workers.dev",
   "https://verix-plataformadigital.github.io"
@@ -33,6 +35,15 @@ const MAX_PROXY_ENDPOINTS = 100;
 
 // Per-isolate round-robin. Each Edge isolate keeps its own cursor.
 let proxyCursor = Math.floor(Math.random() * 1_000_000);
+
+// Protect the ASF upstream from repeated calls when its TLS/API path is unstable.
+// No request is retried or redirected to another proxy after a transport failure.
+const upstreamCircuit = createUpstreamCircuitBreaker({
+  failureThreshold: 3,
+  failureWindowMs: 20_000,
+  cooldownMs: 60_000,
+  maxCooldownMs: 300_000
+});
 
 type ProxyEndpoint = {
   url: string;
@@ -412,6 +423,24 @@ Deno.serve(async (req: Request) => {
       '") { nodes { id entity startDate endDate policy license code logo } } } } } }';
 
     const url = ASF_ORIGIN + ASF_PATH + "?query=" + encodeURIComponent(query);
+    const circuitAdmission = upstreamCircuit.acquire();
+    if (!circuitAdmission.allowed) {
+      const retryAfterSeconds = Math.max(1, Math.ceil(circuitAdmission.retryAfterMs / 1000));
+      console.warn("verix_asf_circuit_request_paused", JSON.stringify({
+        state: circuitAdmission.state,
+        retryAfterSeconds
+      }));
+      return json({
+        ok: false,
+        error: "asf_relay_circuit_open",
+        message: "O VÉRIX suspendeu temporariamente novas consultas ASF porque o serviço remoto não está a responder de forma estável. Não interprete esta resposta como ausência de seguro. Tente novamente após o período de recuperação.",
+        retry_after_seconds: retryAfterSeconds
+      }, 503, req, {
+        "Retry-After": String(retryAfterSeconds),
+        "X-Verix-ASF-Circuit": "open"
+      });
+    }
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
     const started = Date.now();
@@ -535,6 +564,33 @@ Deno.serve(async (req: Request) => {
         hasGraphQLData,
         nodesCount
       };
+      const upstreamUnavailable =
+        upstream.status === 403 ||
+        upstream.status === 429 ||
+        upstream.status >= 500 ||
+        bodyKind === "html" ||
+        (graphqlErrorCount > 0 && !hasGraphQLData);
+
+      if (upstreamUnavailable) {
+        const transition = upstreamCircuit.recordFailure();
+        if (transition.opened) {
+          console.warn("verix_asf_circuit_opened", JSON.stringify({
+            reason: upstream.status === 403 || upstream.status === 429
+              ? "upstream_protection_or_rate_limit"
+              : (upstream.status >= 500 ? "upstream_http_5xx" : "upstream_response_invalid"),
+            cooldownMs: transition.retryAfterMs
+          }));
+        }
+      } else if (
+        upstream.status >= 200 &&
+        upstream.status < 300 &&
+        bodyKind === "json" &&
+        graphqlErrorCount === 0 &&
+        hasGraphQLData
+      ) {
+        upstreamCircuit.recordSuccess();
+      }
+
       if (upstream.status !== 200 || bodyKind !== "json" || graphqlErrorCount > 0 || !hasGraphQLData) {
         console.warn("verix_asf_upstream_anomaly", JSON.stringify(diagnostic));
       }
@@ -581,6 +637,13 @@ Deno.serve(async (req: Request) => {
       const causeMessage = redactTransportMessage(errorCause?.message || "");
       const diagnosticMessage = [errorMessage, causeMessage].filter(Boolean).join(" | ");
       const proxyRejected = /407|no_proxies_allocated|proxy authentication|proxy auth required|proxy connect/i.test(diagnosticMessage);
+      const transition = upstreamCircuit.recordFailure();
+      if (transition.opened) {
+        console.warn("verix_asf_circuit_opened", JSON.stringify({
+          reason: proxyRejected ? "proxy_rejected_or_replaced" : (aborted ? "upstream_timeout" : "upstream_network"),
+          cooldownMs: transition.retryAfterMs
+        }));
+      }
       console.error("verix_asf_proxy_transport_failed", JSON.stringify({
         proxyPoolSource: PROXY_POOL_SOURCE,
         proxyIndex: proxyIndex + 1,
