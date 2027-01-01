@@ -72,7 +72,7 @@ jobs:
 
       - name: Build secure release
         env:
-          VERIX_CACHE_VERSION: "1.5-cache-20261231-asf-circuit-classification" # Refresh the application entry URL for this release.
+          VERIX_CACHE_VERSION: "1.5-cache-20270101-asf-server-unavailable" # Refresh the application entry URL for this release.
         run: npm run build:secure
 
       - name: Verify secure build
